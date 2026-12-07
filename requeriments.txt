@@ -1,1 +1,4 @@
-pip install numpy matplotlib h5py scipy
+numpy 
+matplotlib 
+h5py 
+scipy

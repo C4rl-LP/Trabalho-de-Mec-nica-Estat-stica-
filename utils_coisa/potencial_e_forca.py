@@ -26,18 +26,18 @@ class Fourie_atenuacao_da_serra:
         """Alias para o fator de atenuação do harmônico ``n``."""
         return self.alpha_n_atenuacao(n)
     
-    def V_original(self, x):
+    def V_original(self, x, alpha_rampa: float = 0.0):
         x_mod = np.mod(x, self.L) 
         return np.where(
             x_mod < self.b,
             self.V_0 * x_mod / self.b,
             -self.V_0 / self.a * (x_mod - self.b) + self.V_0,
-        )
+        ) + alpha_rampa * np.asarray(x)
 
-    def forca_orginial(self, x):
-        """Força ``-dV/dx`` do potencial em rampa, por partes."""
+    def forca_orginial(self, x, alpha_rampa: float = 0.0):
+        """Força ``-dV/dx`` da serra somada à rampa linear."""
         x_mod = np.mod(x, self.L)
-        return np.where(x_mod < self.b, -self.V_0 / self.b, self.V_0 / self.a)
+        return np.where(x_mod < self.b, -self.V_0 / self.b, self.V_0 / self.a) - alpha_rampa
 
 
 
@@ -79,7 +79,8 @@ class Fourie_atenuacao_da_serra:
         parada: str = "tol_erro",
         N_stop: int = 5,
         tol_erro: float = 0.1,
-        atenuado: bool = True
+        atenuado: bool = True,
+        alpha_rampa: float = 0.0,
     ):
         """Avalia a série até ``N_stop`` ou até o próximo harmônico ser pequeno.
 
@@ -110,14 +111,16 @@ class Fourie_atenuacao_da_serra:
         x_array = np.asarray(x)
         harmonicos = np.arange(1, ultimo_n + 1)
         if ultimo_n == 0:
-            return np.full_like(x_array, self.an(0), dtype=float).item() if x_array.ndim == 0 else np.full_like(x_array, self.an(0), dtype=float)
+            valor = np.full_like(x_array, self.an(0), dtype=float)
+            valor = valor + alpha_rampa * x_array
+            return valor.item() if x_array.ndim == 0 else valor
 
         a_n = np.array([self.an(int(n), atenuado=atenuado) for n in harmonicos])
         b_n = np.array([self.bn(int(n), atenuado=atenuado) for n in harmonicos])
         forma_n = (ultimo_n,) + (1,) * x_array.ndim
         fase = 2 * np.pi * harmonicos.reshape(forma_n) * x_array / self.L
         termos = a_n.reshape(forma_n) * np.cos(fase) + b_n.reshape(forma_n) * np.sin(fase)
-        return self.an(0) + np.sum(termos, axis=0)
+        return self.an(0) + np.sum(termos, axis=0) + alpha_rampa * x_array
 
     def forca_fourrier_calc(
         self,
@@ -126,6 +129,7 @@ class Fourie_atenuacao_da_serra:
         N_stop: int = 5,
         tol_erro: float = 0.1,
         atenuado: bool = True,
+        alpha_rampa: float = 0.0,
     ):
         """Avalia ``-dV/dx`` pela derivada da série de Fourier truncada.
 
@@ -160,7 +164,8 @@ class Fourie_atenuacao_da_serra:
 
         x_array = np.asarray(x)
         if ultimo_n == 0:
-            return np.zeros_like(x_array, dtype=float).item() if x_array.ndim == 0 else np.zeros_like(x_array, dtype=float)
+            valor = np.zeros_like(x_array, dtype=float) - alpha_rampa
+            return valor.item() if x_array.ndim == 0 else valor
 
         harmonicos = np.arange(1, ultimo_n + 1)
         coef_sin = np.array([coeficientes_forca(int(n))[0] for n in harmonicos])
@@ -168,7 +173,7 @@ class Fourie_atenuacao_da_serra:
         forma_n = (ultimo_n,) + (1,) * x_array.ndim
         fase = 2 * np.pi * harmonicos.reshape(forma_n) * x_array / self.L
         termos = coef_sin.reshape(forma_n) * np.sin(fase) - coef_cos.reshape(forma_n) * np.cos(fase)
-        return np.sum(termos, axis=0)
+        return np.sum(termos, axis=0) - alpha_rampa
 
     def preparar_forca(self, parada: str = "N_stop",
         N_stop: int = 5,
@@ -204,17 +209,22 @@ class Fourie_atenuacao_da_serra:
         forca_an = np.array([coeficientes_forca(int(n))[0] for n in harmonicos])
         forca_bn = np.array([coeficientes_forca(int(n))[1] for n in harmonicos])
         return harmonicos, forca_an, forca_bn
-    def forca_funcao(self, x, harmonicos, forca_an, forca_bn):
+    def forca_funcao(self, x, harmonicos, forca_an, forca_bn, alpha_rampa: float = 0.0):
+        """Avalia a força de Fourier e soma ``-alpha_rampa``.
+
+        Corresponde ao potencial total ``V(x) + alpha_rampa*x``.
+        """
         x_array = np.asarray(x)
 
         ultimo_n = len(harmonicos)
         if ultimo_n == 0:
-            return np.zeros_like(x_array, dtype=float).item() if x_array.ndim == 0 else np.zeros_like(x_array, dtype=float)
+            valor = np.zeros_like(x_array, dtype=float) - alpha_rampa
+            return valor.item() if x_array.ndim == 0 else valor
 
         forma_n = (ultimo_n,) + (1,) * x_array.ndim # Forma de (numero de hamonico, x_arrat.ndim) no caso que x tem shape (1000, )
         fase = 2 * np.pi * harmonicos.reshape(forma_n) * x_array / self.L # Forma matriz (n_harmonico, n_pontos) 
         termos = forca_an.reshape(forma_n) * np.sin(fase) - forca_bn.reshape(forma_n) * np.cos(fase)
-        return np.sum(termos, axis=0)
+        return np.sum(termos, axis=0) - alpha_rampa
 
 
 
