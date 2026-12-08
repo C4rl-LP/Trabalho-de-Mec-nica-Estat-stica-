@@ -60,7 +60,7 @@ class FokkerPlanck1D:
         """Monta o gerador espacial conservativo com fluxo externo zero.
 
         ``forca_faces`` tem um valor em cada interface, portanto shape N+1
-        para N células. O fluxo interno usa deriva centrada e difusão.
+        para N células. O fluxo interno usa ajuste exponencial Scharfetter--Gummel.
         """
         Ff = np.asarray(forca_faces, dtype=float)
         n = Ff.size - 1

@@ -21,9 +21,9 @@ def otimizar_motor_fokker_planck(
     fracao_passo_minima=1e-3,
     fracao_transiente=0.5,
     n_ciclos=30,
-    passos_por_meia_fase=40,
-    x_min_star=-14.0,
-    x_max_star=30.0,
+    passos_por_meia_fase=20,
+    x_min_star=-20.0,
+    x_max_star=40.0,
     dx_star=0.02,
     largura_inicial_star=0.05,
     n_modos=80,
@@ -98,7 +98,6 @@ def otimizar_motor_fokker_planck(
             # Guardar uma densidade por ciclo: suficiente para ajustar o drift.
             guardar_a_cada_meias_fases=2,
             largura_inicial_star=largura_inicial_star,
-            avisar_bordas=False,
         )
         if np.min(resultado["densidades"]) < -densidade_negativa_tolerada:
             return None
@@ -181,17 +180,17 @@ def main():
     limites = np.array([
         [0.01, .2],
         [0.7, 0.99],
-        [2.4, 3.2],
-        [0.01, 0.07],
+        [2.4, 4],
+        [0.001, 0.07],
     ])
     inicial = np.array([0.1, 0.9479104, 2.81248725, 0.02009179])
     resultado = otimizar_motor_fokker_planck(
         limites,
         inicial,
-        max_iteracoes=100,
+        max_iteracoes=10000,
         max_sem_melhora=10,
         n_ciclos=30,
-        passos_por_meia_fase=40,
+        passos_por_meia_fase=20,
         dx_star=0.02,
         rng=np.random.default_rng(42),
     )
