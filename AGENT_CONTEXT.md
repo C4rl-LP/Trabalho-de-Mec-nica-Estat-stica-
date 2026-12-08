@@ -53,6 +53,13 @@ Conforme o enunciado oficial em [TrabMecEst2026-2.pdf](TrabMecEst2026-2.pdf) (Se
 ├── potencial_serra_convolucao_gaussiana.ipynb # Teoria e gráficos da convolução gaussiana e regularização tanh
 ├── simulacao_langevin_serra_gaussiana.ipynb  # Simulação Langevin na serra gaussiana e varredura v_B(tau)
 ├── Foker_plank.ipynb                         # Implementação inicial de Crank–Nicolson para Fokker–Planck
+├── teste_fokker_planck_motor.py              # Evolução Fokker–Planck em domínio extenso e assimétrico
+├── experimento_rampa_inclinada.py             # Langevin adimensional com carga linear
+├── experimento_varredura_alpha_rampa.py       # Varredura de alpha* e ajuste linear v*(alpha*)
+├── experimento_varredura_tau.py               # Varredura de tau* pela simulação de Langevin
+├── experimento_varredura_tau_lote.py          # Versão vetorizada da varredura de tau
+├── otimizacao_estocastica.py                   # Busca estocástica dos parâmetros adimensionais
+├── otimizacao_fokker_planck.py                 # Busca determinística usando a média de Fokker–Planck
 ├── dados.h5                                  # Arquivo HDF5 de simulação (conteúdo não inspecionado)
 └── movimento_aleatorio.h5                    # Arquivo HDF5 gerado por teste_básico.ipynb (não inspecionado)
 ```
@@ -75,6 +82,11 @@ Conforme o enunciado oficial em [TrabMecEst2026-2.pdf](TrabMecEst2026-2.pdf) (Se
 | [utils_coisa/__init__.py](utils_coisa/__init__.py) | Interface do pacote | Exporta `langevin`, `alpha_gaussiana`, `Fourie_atenuacao_da_serra`, `funcao_resposta` em `__all__`. | Ponto de entrada limpo para importar utilitários em novos notebooks/scripts. |
 | [utils_coisa/solver.py](utils_coisa/solver.py) | Solver estocástico | Classe `langevin` com `resolver_ate_n_estatisticas(N, x0)` (retorna `tempos, media, variancia`) e `resolver_ate_n(...)` (salva histogramas em HDF5). Suporta `rng` opcional (`np.random.Generator`). | Usado por `simulacao_langevin_serra_gaussiana.ipynb` e `vizualizacao_initial.py`. **Fonte de verdade** para o solver de Langevin. |
 | [utils_coisa/potencial_e_forca.py](utils_coisa/potencial_e_forca.py) | Potencial e chaveamento | `alpha_gaussiana(n, sigma, L)`, classe `Fourie_atenuacao_da_serra` (`V_original`, `forca_orginial`, `an`, `bn`, `V_fourier_calc`, `forca_fourrier_calc`, `preparar_forca`, `forca_funcao`) e `funcao_resposta(t, tau_resposta)`. | Usado por `Foker_plank.ipynb` (via `preparar_forca`/`forca_funcao`) e `simulacao_langevin_serra_gaussiana.ipynb` (com nomes antigos quebrados). **Fonte de verdade** para o potencial. |
+| [utils_coisa/fokker_planck.py](utils_coisa/fokker_planck.py) | Solver reutilizável de Fokker–Planck | Classe `FokkerPlanck1D` (alias de compatibilidade `flock_plank_crank`), volumes finitos conservativos, fluxo nulo nas bordas e Crank–Nicolson com fatoração esparsa. Pode alinhar subpassos aos instantes de chaveamento. | Usado pelo notebook `Foker_plank.ipynb` e pelo teste `teste_fokker_planck_motor.py`. A positividade e convergência ainda precisam ser avaliadas numericamente. |
+| [teste_fokker_planck_motor.py](teste_fokker_planck_motor.py) | Experimento determinístico da densidade | Usa `FokkerPlanck1D` para evoluir e plotar $\rho(x^*,t^*)$ e a média em domínio extenso assimétrico (padrão $[-8,30]$), com mais espaço à direita. | Monitora massa total, massa nos 2% externos e densidade mínima; esses diagnósticos ainda precisam ser avaliados executando e refinando a simulação. Não é um solver periódico. |
+| [experimento_rampa_inclinada.py](experimento_rampa_inclinada.py), [experimento_varredura_alpha_rampa.py](experimento_varredura_alpha_rampa.py) | Carga linear e curva força–velocidade | Simula Langevin com parâmetros adimensionais; varre $\alpha^*$, plota $v^*(\alpha^*)$ e ajusta uma reta. | Código criado, resultados ainda precisam ser executados e interpretados. Para demonstrar subida da rampa, verificar o sinal da velocidade sob carga positiva e quantificar a incerteza. |
+| [experimento_varredura_tau.py](experimento_varredura_tau.py), [experimento_varredura_tau_lote.py](experimento_varredura_tau_lote.py), [otimizacao_estocastica.py](otimizacao_estocastica.py) | Varredura e otimização por Langevin | Mede velocidades adimensionais e busca parâmetros na ordem $(\tau^*,a^*,V_0^*,\sigma^*)$. | São experimentos estocásticos; registrar sementes, incerteza e convergência antes de tratar o melhor candidato como resultado validado. |
+| [otimizacao_fokker_planck.py](otimizacao_fokker_planck.py) | Busca determinística dos parâmetros | Segue a busca local de `otimizacao_estocastica.py`, calculando $v^*$ pela inclinação tardia de $\langle x^*(t^*)\rangle$ produzida por `simular_fokker_planck`. | Não usa sementes nem erro Monte Carlo. O resultado depende de domínio, resolução espacial/temporal e número de ciclos; reavalie os melhores candidatos com discretização refinada e Langevin. |
 | [vizualizacao_initial.py](vizualizacao_initial.py) | Visualização interativa | Função `visualizar(self, nome_arquivo, V, F, x_min, x_max, N_forca=10)` com `Slider` e `CheckButtons` do Matplotlib sobre `.h5`. | **Quebrado no estado atual** (`ImportError` ao importar `resposta_periodica` de `utils_coisa.solver` e assinatura com `self` solto). |
 
 ### Notebooks de experimento e dados
@@ -84,7 +96,7 @@ Conforme o enunciado oficial em [TrabMecEst2026-2.pdf](TrabMecEst2026-2.pdf) (Se
 | [teste_potencial_fourrier.ipynb](teste_potencial_fourrier.ipynb) | Protótipo de Fourier sem atenuação | Dedução dos coeficientes $a_n, b_n$ da serra e gráficos com $N=5$ para $V(x)$ e $F(x)$. | Material exploratório/didático inicial. |
 | [potencial_serra_convolucao_gaussiana.ipynb](potencial_serra_convolucao_gaussiana.ipynb) | Estudo de suavização do potencial | Teoria da convolução periódica com núcleo gaussiano, comparação com serra original ($n_{\max}=300$) e alternativa com regularização por `tanh` ($\epsilon=0.1$) + integração numérica do potencial. | Referência teórica e comparativa. A regularização `tanh` não foi migrada para `utils_coisa/potencial_e_forca.py`. |
 | [simulacao_langevin_serra_gaussiana.ipynb](simulacao_langevin_serra_gaussiana.ipynb) | Simulação principal de Langevin | Usa `utils_coisa` + interpolação `np.interp` em grade de 8193 pontos para rodar `langevin`, plotar $\langle x(t)\rangle$, $\text{Var}(x)$, $R(t)$ e executar `testar_drift(taus_resposta)` via `np.polyfit`. | Possui outputs salvos, mas **falhará se re-executado** porque chama `V_fourier` e `forca_fourrier` em vez de `V_fourier_calc` e `forca_fourrier_calc`. |
-| [Foker_plank.ipynb](Foker_plank.ipynb) | Solver Crank–Nicolson de Fokker–Planck | Classe `flock_plank_crank` (tridiagonal com `scipy.sparse.diags` e `resolver_thomas`), exemplo com $x \in [-10, 10]$, $N=401$, $dt=0.05$, $g=0.7$, $\tau=0.1$ usando `serra.preparar_forca` e widget interativo. | Bordas ainda fixas (`diag=1`, acoplamentos zero); `resolver_thomas` não suporta periodicidade; `h5py` importado sem uso. |
+| [Foker_plank.ipynb](Foker_plank.ipynb) | Demonstração interativa de Fokker–Planck | Importa `FokkerPlanck1D` de `utils_coisa.fokker_planck`; mantém o exemplo com $x \in [-10,10]$, $N=401$, $dt=0.05$, $g=0.7$, $\tau=0.1$ e widget. | O exemplo usa fluxo nulo e deve receber `tau_resposta` em `evolucao` para alinhar o chaveamento. O Thomas antigo foi removido. |
 | `dados.h5`, `movimento_aleatorio.h5` | Dados HDF5 salvos | Esperado conter datasets `"histogramas"`, `"tempo"` e `"bins"` (conforme `solver.py` e `teste_básico.ipynb`). | **Pendência de investigação**: conteúdo exato não inspecionado pois `h5py` não está instalado no ambiente Python ativo. |
 
 ---
@@ -103,9 +115,9 @@ O projeto não é um pacote Python instalável com CLI ou testes automatizados; 
    - Crescente em $[0, b)$ com inclinação $V_0/b$ (força $-V_0/b$).
    - Decrescente em $[b, L)$ com inclinação $-V_0/a$ (força $+V_0/a$).
    - Suavizado por convolução gaussiana periódica via multiplicação dos coeficientes de Fourier $a_n, b_n$ por $\alpha_n = \exp\left(-\frac{1}{2}(2\pi n \sigma / L)^2\right)$.
-3. **Equação de Fokker–Planck** (em `Foker_plank.ipynb`):
+3. **Equação de Fokker–Planck** (em `Foker_plank.ipynb` e `teste_fokker_planck_motor.py`):
    $$\frac{\partial p}{\partial t} = -\frac{\partial J}{\partial x}, \qquad J(x,t) = F(x,t)p(x,t) - D\frac{\partial p}{\partial x}.$$
-   Discretizada por volumes finitos / diferenças centradas nas interfaces $x_{i+1/2}$ e avançada no tempo por Crank–Nicolson ($A_{n+1}p^{n+1} = B_n p^n$), resolvida pelo algoritmo de Thomas.
+   Em `Foker_plank.ipynb`, a implementação antiga usa diferenças centradas e o algoritmo de Thomas. Em `teste_fokker_planck_motor.py`, o fluxo é discretizado por volumes finitos conservativos e cada meia fase é avançada por Crank–Nicolson com fatoração esparsa.
 
 ---
 
@@ -226,12 +238,10 @@ vizualizacao_initial.py                        utils_coisa/potencial_e_forca.py
 1. **Chamadas quebradas em `simulacao_langevin_serra_gaussiana.ipynb`**: o notebook chama `serra.V_fourier(...)` e `serra.forca_fourrier(...)` (Células 3 e 5), mas em `utils_coisa/potencial_e_forca.py` os métodos foram renomeados para `V_fourier_calc` e `forca_fourrier_calc`. Re-executar o notebook falhará com `AttributeError`.
 2. **Import quebrado e assinatura incorreta em `vizualizacao_initial.py`**: importa `resposta_periodica` de `utils_coisa.solver` (inexistente; o equivalente é `funcao_resposta` em `utils_coisa.potencial_e_forca`) e declara `def visualizar(self, ...)` fora de classe.
 3. **Dependência `h5py` ausente no ambiente**: `h5py` não está instalado em `/opt/anaconda3/envs/ambiente_aluno` e `requeriments.txt` tem grafia incorreta (`requeriments.txt`) e não inclui `ipywidgets`. Além disso, `Foker_plank.ipynb` importa `h5py` no topo sem usá-lo.
-4. **Limitações físicas e numéricas de `Foker_plank.ipynb`**:
-   - Condições de contorno fixas ($p_0^{n+1}=p_0^n$, $p_{N-1}^{n+1}=p_{N-1}^n$) em vez de periódicas, refletoras ou domínio validado para a reta.
-   - `resolver_thomas` não suporta matrizes tridiagonais cíclicas (necessárias para contorno periódico).
-   - Não separa etapas ligadas e desligadas nos instantes de chaveamento de $f(t)$, podendo misturar os dois lados do salto em `F_half`.
-   - `evolucao` aloca arrays como `complex`, podendo gerar avisos/tipos complexos em plots.
-   - Não calcula corrente de probabilidade $J$ nem monitora conservação de massa no retorno.
+4. **Limitações físicas e numéricas do solver Fokker–Planck** (`utils_coisa/fokker_planck.py`):
+   - O fluxo nulo é uma aproximação de borda refletora; no experimento em domínio extenso é preciso confirmar que a massa próxima às bordas é desprezível e repetir com domínio maior.
+   - O método centrado + Crank–Nicolson não garante positividade incondicionalmente; verificar densidades negativas e convergência ao refinar espaço e tempo.
+   - O módulo ainda não implementa célula periódica nem calcula corrente para acompanhar o deslocamento acumulado na reta.
 5. **Documentação desatualizada / conflitante**:
    - `README.md` e `docs/ARCHITECTURE.md` citam `teste_potencial.ipynb`, cujo nome real é `teste_potencial_fourrier.ipynb`.
    - `README.md` e `docs/CURRENT_STATE.md` citam uma subpasta espelhada `Trabalho-de-Mec-nica-Estat-stica-/`, que **não existe** no diretório atual.
@@ -239,7 +249,7 @@ vizualizacao_initial.py                        utils_coisa/potencial_e_forca.py
    - `docs/CURRENT_STATE.md` afirma que `simulacao_langevin_serra_gaussiana.ipynb` não foi executado, mas o arquivo possui outputs salvos.
    - `docs/operador_evolucao_fokker_planck.md` (§7) lista como pendentes em `Foker_plank.ipynb` dois bugs (`F(x,t)` sem `* resposta` e escrita incondicional em `p_completa[n+1]` quando `salvar_distribuicao=False`) que **já foram corrigidos** na versão atual do notebook.
 6. **Divergência entre `teste_básico.ipynb` e `utils_coisa/solver.py`**: a classe `langevin` duplicada em `teste_básico.ipynb` usa convenções antigas de tempo (`i` em vez de `(i+1)*dt` no `.h5`, `np.arange(N)*dt` em vez de `(np.arange(N)+1)*dt` nas estatísticas) e possui célula 6 inválida (`def po`).
-7. **Lacunas em relação ao enunciado (`TrabMecEst2026-2.pdf`)**: ainda faltam no código o estudo da rampa inclinada $V(x) + \alpha x$, a comparação quantitativa direta entre Fokker–Planck e Langevin, e a validação de $v_B(\tau)$ contra $c - b < \sqrt{2D\tau} \ll b - a$.
+7. **Lacunas em relação ao enunciado (`TrabMecEst2026-2.pdf`)**: há agora scripts para a rampa inclinada e para a evolução da densidade por Fokker–Planck, mas seus resultados ainda precisam ser executados, validados e comparados. Falta a comparação quantitativa direta entre Fokker–Planck e Langevin, a validação de $v_B(\tau)$ contra $c - b < \sqrt{2D\tau} \ll b - a$, e demonstrar com resultados que o motor sobe uma rampa. Também falta redigir o artigo com a motivação biológica exigida, exemplo tecnológico/biológico adicional, conclusão e referências.
 8. **Pendências de investigação**: conteúdo exato (shapes, metadados, parâmetros usados na geração) de `dados.h5` e `movimento_aleatorio.h5` não pôde ser verificado sem `h5py`.
 
 ---
@@ -268,7 +278,7 @@ vizualizacao_initial.py                        utils_coisa/potencial_e_forca.py
    - Potencial serra suavizado e chaveamento: [utils_coisa/potencial_e_forca.py](utils_coisa/potencial_e_forca.py).
    - Não confie cegamente em `README.md` ou `docs/CURRENT_STATE.md` sem conferir os arquivos reais.
 4. **Partes que exigem cuidado especial**:
-   - Condições de contorno e chaveamento descontínuo em `Foker_plank.ipynb`.
+   - Condições de contorno e chaveamento descontínuo no notebook legado `Foker_plank.ipynb`. O novo `teste_fokker_planck_motor.py` usa domínio finito assimétrico com fluxo nulo; confirmar que a massa junto às bordas é desprezível e repetir com domínio maior para verificar independência das bordas.
    - Divergência de nomes entre `utils_coisa/potencial_e_forca.py` e `simulacao_langevin_serra_gaussiana.ipynb`.
    - Scripts que dependem de `h5py` (ausente no Python padrão do ambiente).
 5. **Como evitar retrabalho e conflitos**:
@@ -277,7 +287,7 @@ vizualizacao_initial.py                        utils_coisa/potencial_e_forca.py
    - Ao corrigir nomes ou assinaturas em `utils_coisa/`, faça grep em todo o repositório para atualizar todos os chamadores.
 6. **Como adicionar novas funcionalidades respeitando a arquitetura**:
    - **Novo potencial / rampa inclinada**: adicionar método ou classe em `utils_coisa/potencial_e_forca.py` seguindo a convenção de retornar $F(x) = -dV/dx$ (e documentar claramente na docstring).
-   - **Solver periódico de Fokker–Planck**: criar módulo dedicado em `utils_coisa/` (ex.: `fokker_planck.py`), usando `scipy.sparse.linalg.spsolve` (como recomendado em `docs/proximos_passos.md`), tratando passos ligados/desligados separadamente e retornando diagnósticos de massa, mínimo de densidade e corrente $J$.
+   - **Solver de Fokker–Planck**: `teste_fokker_planck_motor.py` é um experimento independente em domínio extenso, não substitui o solver periódico proposto em `docs/proximos_passos.md`. Validar o caso de difusão livre, conservação, positividade e convergência em $dx^*$, passo temporal e extensão do domínio antes de interpretar resultados. Um desenvolvimento periódico deve ainda medir corrente $J$ para acompanhar o drift na reta.
    - **Validação**: sempre validar novos solvers contra casos analíticos conhecidos (difusão livre com $\sigma^2(t) = \sigma_0^2 + 2Dt$ e potencial estático com corrente estacionária nula).
 
 ---

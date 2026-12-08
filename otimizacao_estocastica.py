@@ -106,12 +106,12 @@ def otimizar_motor(limites, inicial, *, L, g, dt_estrela,
 def main():
     # Ordem das coordenadas: tau*, a*, V0*, sigma*.
     limites = np.array([
-        [1.0, 2.5],
-        [0.7, 0.9],
-        [2.4, 2.9],
-        [0.02, 0.08],
+        [0.01, 2.5],
+        [0.7, 0.95],
+        [2.4, 3],
+        [0.01, 0.07],
     ])
-    inicial = np.array([2,0.85,2.66667, 0.05 ])
+    inicial = np.array([0.1,0.94,2.81248725,  0.02009179 ])
     resultado = otimizar_motor(
         limites=limites,
         inicial=inicial,
@@ -121,7 +121,7 @@ def main():
         tempo_total_estrela=100.0,
         n_particulas=1000,
         sementes=(17, 29, 43, 61, 79),
-        max_iteracoes=4,
+        max_iteracoes=500,
         max_sem_melhora=12,
         max_aceitacoes_inconclusivas=3,
     )
