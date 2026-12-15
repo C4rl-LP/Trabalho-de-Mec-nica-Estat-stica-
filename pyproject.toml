@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "motores-brownianos"
+version = "0.1.0"
+description = "Solvers e experimentos numéricos de motores brownianos"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "matplotlib>=3.7",
+    "h5py>=3.8",
+]
+
+[project.optional-dependencies]
+notebooks = ["jupyter", "ipywidgets"]
+
+[tool.setuptools]
+py-modules = [
+    "experimento_comparacao_langevin_fokker_planck",
+    "experimento_rampa_inclinada",
+    "experimento_varredura_alpha_rampa",
+    "experimento_varredura_tau",
+    "experimento_varredura_tau_lote",
+    "grafico_langevin_trajetorias",
+    "otimizacao_estocastica",
+    "otimizacao_fokker_planck",
+    "plot_potencial_e_forca",
+    "teste_fokker_planck_motor",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["motores_brownianos*", "utils_coisa*", "experimentos*"]
+

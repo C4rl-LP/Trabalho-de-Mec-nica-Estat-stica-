@@ -1,0 +1,154 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\graphicspath{{../resultados/potencial_rampa/figuras/}{resultados/potencial_rampa/figuras/}}
+
+\title{Experimento de potencial com rampa: resposta de deriva}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Objetivo e parâmetros}
+
+O experimento analisa a velocidade de deriva $v^*$ em função da carga
+adimensional $\alpha^*$. As varreduras foram feitas com 21 valores uniformes
+de $\alpha^*$ no intervalo $[0,2]$, usando $\Delta t^*=0.005$,
+$t_{\mathrm{total}}^*=50$, 1000 partículas, semente comum 12345, 120 modos
+de Fourier e descarte dos primeiros 50\% da trajetória para ajustar a
+velocidade. Cada linha tracejada é o ajuste $v^*=m\alpha^*+b$ aos pontos
+simulados.
+
+Os valores de referência são
+\[
+ a^*=0.9479104,\qquad V_0^*=2.81248725,\qquad
+ \sigma^*=0.02009179.
+\]
+Nas quatro curvas de $\tau^*$, estes três parâmetros permanecem nos valores
+de referência. Nas varreduras de cada parâmetro, $\tau^*=0.1$ e os outros
+dois parâmetros permanecem fixos nos respectivos valores de referência.
+Para $V_0^*$ e $\sigma^*$ foram usados três níveis: 80\%, 100\% e 120\% do
+valor de referência. Para $a^*$, os níveis são 80\%, 90\% e 100\% do valor
+de referência; assim, todos respeitam $a^*<1$.
+
+\section{Variação do tempo de resposta}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{varredura_alpha_tau_0.048.png}
+  \caption{Curva $v^*(\alpha^*)$ com $\tau^*=0.048$ e parâmetros do potencial
+  nos valores de referência.}
+\end{figure}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{varredura_alpha_tau_0.07.png}
+  \caption{Curva $v^*(\alpha^*)$ com $\tau^*=0.07$ e parâmetros do potencial
+  nos valores de referência.}
+\end{figure}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{varredura_alpha_tau_0.1.png}
+  \caption{Curva $v^*(\alpha^*)$ com $\tau^*=0.1$ e parâmetros do potencial
+  nos valores de referência.}
+\end{figure}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{varredura_alpha_tau_0.2.png}
+  \caption{Curva $v^*(\alpha^*)$ com $\tau^*=0.2$ e parâmetros do potencial
+  nos valores de referência.}
+\end{figure}
+
+\section{Variação independente de $a^*$}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{varredura_alpha_a_0.758328.png}
+  \caption{Curva $v^*(\alpha^*)$ com $a^*=0.75832832$ (80\% do valor de
+  referência), $\tau^*=0.1$, $V_0^*$ e $\sigma^*$ fixos.}
+\end{figure}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{varredura_alpha_a_0.853119.png}
+  \caption{Curva $v^*(\alpha^*)$ com $a^*=0.85311936$ (90\% do valor de
+  referência), $\tau^*=0.1$, $V_0^*$ e $\sigma^*$ fixos.}
+\end{figure}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{varredura_alpha_a_0.94791.png}
+  \caption{Curva de controle com $a^*=0.9479104$ (100\% do valor de
+  referência), $\tau^*=0.1$, $V_0^*$ e $\sigma^*$ fixos.}
+\end{figure}
+
+\section{Variação independente de $V_0^*$}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{varredura_alpha_V0_2.24999.png}
+  \caption{Curva $v^*(\alpha^*)$ com $V_0^*=2.2499898$ (80\% do valor de
+  referência), $\tau^*=0.1$, $a^*$ e $\sigma^*$ fixos.}
+\end{figure}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{varredura_alpha_V0_2.81249.png}
+  \caption{Curva de controle com $V_0^*=2.81248725$ (valor de referência),
+  $\tau^*=0.1$, $a^*$ e $\sigma^*$ fixos.}
+\end{figure}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{varredura_alpha_V0_3.37498.png}
+  \caption{Curva $v^*(\alpha^*)$ com $V_0^*=3.3749847$ (120\% do valor de
+  referência), $\tau^*=0.1$, $a^*$ e $\sigma^*$ fixos.}
+\end{figure}
+
+\section{Variação independente de $\sigma^*$}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{varredura_alpha_sigma_0.0160734.png}
+  \caption{Curva $v^*(\alpha^*)$ com $\sigma^*=0.016073432$ (80\% do valor de
+  referência), $\tau^*=0.1$, $a^*$ e $V_0^*$ fixos.}
+\end{figure}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{varredura_alpha_sigma_0.0200918.png}
+  \caption{Curva de controle com $\sigma^*=0.02009179$ (valor de referência),
+  $\tau^*=0.1$, $a^*$ e $V_0^*$ fixos.}
+\end{figure}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{varredura_alpha_sigma_0.0241101.png}
+  \caption{Curva $v^*(\alpha^*)$ com $\sigma^*=0.024110148$ (120\% do valor
+  de referência), $\tau^*=0.1$, $a^*$ e $V_0^*$ fixos.}
+\end{figure}
+
+\section{Evolução temporal da média}
+
+Como demonstrativo, compara-se a evolução da média das posições de Langevin
+com a média calculada pela equação de Fokker--Planck para $\tau^*=0.1$,
+$\alpha^*=1$ e os parâmetros de referência. A malha espacial de
+Fokker--Planck usa $\Delta x^*=0.0125$ no domínio $-10\leq x^*\leq20$.
+Usam-se $\Delta t^*=0.005$, $t_{\mathrm{total}}^*=10$, 10\,000 partículas,
+largura inicial gaussiana $0.05$, 120 modos de Fourier e 200 reamostragens
+bootstrap.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{evolucao_media_tau_0.1_alpha_1.png}
+  \caption{Evolução temporal da média adimensional $\langle x^*\rangle$:
+  comparação entre Langevin e Fokker--Planck. A faixa indica o intervalo
+  bootstrap de 95\% da média de Langevin; as linhas pontilhada e tracejada
+  mostram os ajustes de drift nas janelas tardias.}
+\end{figure}
+
+\end{document}

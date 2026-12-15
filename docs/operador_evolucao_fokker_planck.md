@@ -1,6 +1,6 @@
-# Construção do operador de evolução em `Foker_plank.ipynb`
+# Construção do operador de evolução em `notebooks/Foker_plank.ipynb`
 
-Este texto explica a construção implementada na classe `flock_plank_crank` do [notebook](../Foker_plank.ipynb), partindo da equação de Langevin do [enunciado](../TrabMecEst2026-2.pdf), seção I, equações (1)–(4). A discretização do interior da malha está montada; o tratamento físico das condições de contorno ainda está em aberto. As expressões abaixo distinguem essas duas partes.
+Este texto explica a construção implementada na classe `flock_plank_crank` do [notebook](../notebooks/Foker_plank.ipynb), partindo da equação de Langevin do [enunciado](../artigo/TrabMecEst2026-2.pdf), seção I, equações (1)–(4). A discretização do interior da malha está montada; o tratamento físico das condições de contorno ainda está em aberto. As expressões abaixo distinguem essas duas partes.
 
 ## 1. Da equação de Langevin à equação de Fokker–Planck
 

@@ -1,0 +1,482 @@
+\documentclass[12pt, a4paper]{article}
+
+\usepackage{xcolor}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\begin{document}
+
+% --- CAPA ---
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+
+    {\LARGE \textbf{Motores Brownianos - Simulações Computacionais e Aplicações}\par}
+    \vspace{1.5cm}
+
+    {\large Carlos E. L. Pereira\textsuperscript{1} e David F. Oliveira \textsuperscript{1}\par}
+    \vspace{0.3cm}
+    {\normalsize \textsuperscript{1}IMPA Tech\par}
+    \vspace{1cm}
+
+    {\large 14 de dezembro de 2026\par}
+    \vfill
+
+    \begin{abstract}
+        \noindent Escreva aqui o resumo do artigo.
+    \end{abstract}
+
+    \vspace{2cm}
+\end{titlepage}
+
+% --- ÍNDICE ---
+\tableofcontents
+\newpage
+
+% --- SEÇÕES ---
+\section{Introdução}
+
+\hspace{0.4 cm} Apesar de ter sido propriamente tratado por Einstein, a ideia do movimento browniano remonta aos tempos da Grécia Antiga. Surge nessa época a ideia de movimentos da matéria que estão fora do alcance de nossa visão. Contudo, mesmo com estudos acerca de movimentos aleatórios de partículas ao longo da história, foi o botânico Robert Brown em
+1828, com seus estudos sobre o comportamento de uma suspensão de partículas de
+pólen em água, que tornou-se o pioneiro na investigação do movimento browniano\textsuperscript{[1]}. Seus relatos motivaram físicos e químicos a explicar o fenômeno, que foi propriamente descrito por Einstein em 1905 (Langevin também descreveu teóricamente esse fenômeno de maneira independente\textsuperscript{[2]}). Ao explicar o fenômeno pelas flutuações térmicas em escalas microscópicas, ele não só evidenciou a natureza atômica da matéria, como a teoria desenvolvida serviu como base para ideias como o modelo de motores brownianos.
+
+Esses motores surgem da tentativa de compreender como é possível extrair movimento direcionado e trabalho útil a partir da agitação térmica aleatória em escalas microscópicas. Como a segunda lei da termodinâmica impede que ruídos térmicos gerem algum tipo de viés no movimento browniano (mesmo em meios anisotrópicos), os motores brownianos operam necessariamente fora do equilíbrio\textsuperscript{[2]}. Conforme discutido por Astumian (1997)\textsuperscript{[2]}, quando um sistema não isotrópico é submetido a uma fonte externa de energia ou a reações químicas longe do equilíbrio, o ruído térmico deixa de ser um obstáculo e passa a ser convertido em deslocamento direcional.
+
+Uma das grandes motivações para o desenvolvimento da teoria acerca de modelos de motores brownianos tem suas raízes na biologia, no contexto de transporte intramolecular, mais especificamente na bioquímica de motores moleculares e \textit{pumps} moleculares\textsuperscript{[3]}. Nesse contexto, destacam-se três exemplos centrais de máquinas biológicas que operam em escala molecular: a caminhada da cinesina ao longo de microtúbulos, a síntese de ATP pela ATP sintase e as bombas moleculares de prótons através de membranas. Na biologia celular, a cinesina é uma proteína motora presente no transporte de organelas, na mitose e meiose, e no transporte de vesículas sinápticas entre os axônios, para realizar tais ações, essa proteína desloca-se sobre trilhos filamentosos polarizados chamados microtúbulos\textsuperscript{[4]}. A ATP sintase, por sua vez, é uma enzima rotatória inserida em membranas biológicas que usa a energia livre de um gradiente eletroquímico de protons, gerados pela cadeia respiratória para sintetizat ATP, a principal moeda energética celular\textsuperscript{[5]}. Já as bombas moleculares de prótons são proteínas transmembranares que utilizam energia, geralmente derivada da hidrólise de ATP, para transportar ativamente íons ou moléculas através de uma membrana biológica contra seu gradiente de concentração ou eletroquímico\textsuperscript{[6]}.
+
+Embora desempenhem funções distintas, esses três sistemas operam em meios essencialmente isotérmicos e podem ser modelados a partir dos mesmos princípios físicos de motores brownianos, a combinação de agitação térmica, anisotropia estrutural e uma fonte de energia fora do equilíbrio\textsuperscript{[2]}.No caso da cinesina, suas duas cabeças avançam alternadamente ao longo do microtúbulo (\textit{hand-over-hand}) impulsionadas pela hidrólise de ATP\textsuperscript{[7]}. Como a dissipação viscosa e o ruído térmico dominam a escala nanométrica, o sistema é modelado como duas partículas acopladas sob um potencial periódico assimétrico flutuante (\textit{flashing ratchet}), no qual o ciclo químico do ATP alterna o ancoramento das cabeças e retifica a difusão aleatória em passos direcionados\textsuperscript{[7]}. Na ATP sintase, a passagem de prótons através da enzima gera um movimento rotatório que fornece a energia mecânica necessária para sintetizar ATP\textsuperscript{[8]}. Nesse processo, a ligação e dissociação de prótons modulam forças eletrostáticas em uma estrutura assimétrica, enviesando as flutuações térmicas aleatórias em uma rotação unidirecional típica de uma catraca browniana\textsuperscript{[8]}. Por fim, nas bombas de prótons, de modo semelhante à ATP sintase operando de modo reverso, um torque externo gerado pela hidrólise de ATP força a rotação contrária do motor para transportar íons $\text{H}^+$ contra o gradiente eletroquímico da membrana\textsuperscript{[9]}. Nesse modelo, a captura e liberação de prótons em canais assimétricos, aliadas a interações eletrostáticas e barreiras hidrofóbicas, retificam as flutuações térmicas por um mecanismo de catraca browniana para impulsionar o fluxo iônico em uma única direção\textsuperscript{[9]}.
+
+Neste trabalho, consideramos um motor browniano justamente do tipo \textit{flashing ratchet}, no qual uma partícula browniana está sujeita a um potencial periódico assimétrico que é alternadamente ligado e desligado. Sua dinâmica é descrita pela equação de Langevin superamortecida,
+
+\[
+ \gamma \dot{x}(t)=-f(t)V'(x)+g\,\xi(t),
+\]
+
+\noindent em que \(V(x)\) representa o potencial periódico assimétrico, \(f(t)= 0 \text{ ou } 1\}\) determina seu estado de chaveamento e \(\xi(t)\) representa um ruído branco gaussiano associado às flutuações térmicas. A alternância entre os estados ligado e desligado, na presença da assimetria espacial do potencial, permite a emergência de um deslocamento médio direcional mesmo na ausência de uma força externa constante.
+
+.
+
+\section{Simulação Computacional}
+\subsection{Modelo do potencial}
+
+O potencial considerado é uma serra periódica assimétrica, de período $L=a+b$ e altura $V_0$. Em uma célula, escolhida como $0\leq x<L$, definimos
+
+$$
+V(x)=\begin{cases}
+\dfrac{V_0}{b}x, & 0\leq x<b,\\[5pt]
+V_0-\dfrac{V_0}{a}(x-b), & b\leq x<L,
+\end{cases}
+\qquad V(x+L)=V(x).
+$$
+
+O potencial cresce de zero até $V_0$ no intervalo de comprimento $b$ e decresce até zero no intervalo de comprimento $a$. Assim, $a$ e $b$ determinam a assimetria espacial: quando $a\neq b$, as inclinações e as distâncias entre os extremos não são iguais nos dois lados de um mínimo. Essa quebra de simetria, combinada ao chaveamento temporal do potencial, é o que nos permite observar alguma tendência na difusão. No modelo numérico, $L$ fixa a escala espacial, $V_0$ é a altura da barreira e $a$ define a posição do máximo dentro da célula; $b=L-a$ não é um parâmetro independente. Definimos também o período de meia fase $\tau$,que controla o tempo em que o potencial permanece desligado e ligado. Adotamos $\gamma=1$, por simplicidade, e a intensidade do ruído é parametrizada por $g$, de modo que o coeficiente de difusão é $D=g^2/2$ nessa convenção.
+
+O potencial triangular tem quinas, portanto sua derivada não é contínua nesses pontos. Para usar uma força suave na dinâmica, substituímos a serra por sua convolução periódica com uma gaussiana de largura $\sigma$. Em termos do núcleo periodizado,
+
+$$
+G_{\sigma,L}(x)=\sum_{m\in\mathbb{Z}}\frac{1}{\sqrt{2\pi}\sigma}\exp\!\left[-\frac{(x+mL)^2}{2\sigma^2}\right],
+\qquad
+V_{\sigma}(x)=\int_0^L G_{\sigma,L}(x-y)V(y)\,dy.
+$$
+
+Como a convolução é periódica, ela preserva o período e suaviza as quinas sem remover a assimetria da forma de base. A largura $\sigma$ controla a escala da suavização: para $\sigma$ pequeno, $V_{\sigma}$ aproxima a serra original; ao aumentá-la, as variações estreitas são progressivamente atenuadas.
+
+Essa operação também pode ser implementada diretamente na série de Fourier. Uma gaussiana tem transformada proporcional a $\exp(-k^2\sigma^2/2)$; por isso, cada modo de número de onda $k_n=2\pi n/L$ tem seus coeficientes multiplicados por
+
+$$
+\alpha_n=\exp\!\left[-\frac{1}{2}\left(\frac{2\pi n\sigma}{L}\right)^2\right].
+$$
+
+Portanto, a atenuação gaussiana dos coeficientes de Fourier é a representação espectral da convolução com a gaussiana periodizada, e não um procedimento de suavização distinto. Os modos de maior frequência são mais fortemente reduzidos, fazendo com que a série truncada represente um potencial suave e uma força bem definida para a integração numérica. Além de $V_0$, $a$ e $L$, a simulação passa então a depender de $\sigma$; a escolha do número máximo de modos da série também deve ser registrada, pois limita a representação numérica do potencial e de sua derivada. 
+
+\subsection{Simulação estocástica: equação de Langevin}
+
+Com $\gamma=1$, a dinâmica superamortecida da partícula é descrita pela equação de Langevin
+
+$$
+dx(t)=-f(t)V_{\sigma}'(x(t))\,dt+g\,dW_t,
+$$
+
+\noindent em que $W_t$ é um processo de Wiener, $\langle dW_t\rangle=0$ e $\langle(dW_t)^2\rangle=dt$. A função $f(t)$ representa o chaveamento do potencial: começa em zero, permanece desligado durante um intervalo $\tau$ e, em seguida, alterna entre zero e um a cada intervalo de duração $\tau$. A força determinística é, portanto, $-f(t)V_{\sigma}'(x)$, enquanto o termo aleatório representa a agitação térmica. 
+
+Para integrar a equação, divide-se o tempo em passos $t_i=i\,\Delta t$ e aplica-se Euler--Maruyama:
+
+$$
+x_{i+1}=x_i-f(t_i)V_{\sigma}'(x_i)\,\Delta t
++g\sqrt{\Delta t}\,\xi_i,
+\qquad \xi_i\sim\mathcal{N}(0,1).
+$$
+
+Em cada passo, o incremento de Wiener é aproximado por $\Delta W_i=\sqrt{\Delta t}\,\xi_i$. O solver gera um incremento gaussiano independente para cada partícula e passo. As partículas de um conjunto começam na mesma posição $x_0$ e evoluem com incrementos independentes. O código calcula a média e a variância do conjunto ao longo do tempo e também pode salvar histogramas normalizados da posição em instantes selecionados. Estes histogramas fornecem uma estimativa amostral da densidade de probabilidade.
+
+A velocidade de deriva é estimada pela inclinação da posição média no trecho tardio da evolução. Descartada uma fração inicial para reduzir a influência do transiente, ajusta-se uma reta a $\langle x(t)\rangle$ em função do tempo; seu coeficiente angular estima $v_B$.
+% Inserir aqui a figura a ser gerada pela execução da simulação de Langevin:
+% posição média e variancia versus tempo, com a janela do ajuste tardio indicada.
+
+\subsection{Abordagem determinística: equação de Fokker--Planck}
+
+A evolução da densidade $\rho(x,t)$ associada à equação de Langevin é dada por
+
+$$
+\frac{\partial\rho}{\partial t}
+=-\frac{\partial}{\partial x}\bigl(F(x,t)\rho(x,t)\bigr)
++D\frac{\partial^2\rho}{\partial x^2},
+\qquad F(x,t)=-f(t)V_{\sigma}'(x),
+\qquad D=\frac{g^2}{2}.
+$$
+
+Essa equação determina a densidade diretamente, sem amostrar trajetórias individuais. No código, a condição inicial é uma gaussiana estreita, normalizada numericamente, que aproxima a partícula inicialmente localizada; a largura inicial deve ser informada junto aos parâmetros, pois não se trata de uma delta de Dirac exata, porém tratamos de deixar a largura.
+
+ A equação é escrita em forma conservativa, $\partial_t\rho=-\partial_xJ$. Nas bordas do domínio finito são impostas condições de absorção. Deixamos o domínio consideravelmente maior do que $L$ de modo que a distribuição permaneça afastada das extremidades durante o intervalo de simulação. Nas bordas, impomos condições de fluxo nulo
+
+Para avançar no tempo, o operador espacial é mantido fixo dentro de cada meia fase e integrado pelo método de Crank--Nicolson. Como na figura x. 
+$$
+\frac{p_j^{i+1}-p_j^i}{\Delta t}
+=
+-\frac{
+J_{j+\frac{1}{2}}^{i+\frac{1}{2}}
+-
+J_{j-\frac{1}{2}}^{i+\frac{1}{2}}
+}{\Delta x}
+$$
+Onde $$p ^ {i} _j = \rho (j\cdot \Delta x, i \cdot \Delta t)$$. 
+Conseguimos portanto escrever uma equação linear da forma:
+$$
+A^{i+1}p^{i+1}_j = B^{i+1} p^i_j
+$$
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{imagem/Crank–Nicolson Discretization Stencil.png}
+    \caption{Discretização espaço-temporal da equação de Fokker–Planck pelo método de Crank–Nicolson, com a densidade definida nos centros das células e as correntes avaliadas nas interfaces espaciais e no instante intermediário.}
+    \label{fig:placeholder}
+\end{figure}
+
+
+
+Para evoluir a densidade, calcula-se essas matrizes e resolve-se o sistema via algoritimo de Thomas. A densidade inicial é normalizada pela soma discreta vezes $\Delta x$; durante a evolução, a conservação de massa, a positividade e a probabilidade acumulada junto às bordas são diagnósticos numéricos relevantes.
+
+Em cada instante salvo, calcula-se a média espacial da distribuição, $\langle x(t)\rangle=\int x\rho(x,t)\,dx$, aproximada pela quadratura da malha. A velocidade de deriva é obtida ajustando uma reta a essa média em função do tempo e descartando o trecho transiente, tal como na análise estocástica. A integral é calculada no domínio finito; sua interpretação como deslocamento na reta depende de que a massa junto às bordas seja desprezível.
+
+% Inserir aqui a figura a ser gerada pela execução de Fokker--Planck:
+% mapa de rho(x,t) e curva da média, com a janela usada para estimar v_B.
+\subsection{Escolha de variáveis adimensionais}
+
+Para organizar a exploração dos parâmetros do modelo e permitir a comparação
+entre diferentes configurações, introduzimos variáveis adimensionais usando
+$L$ como escala característica de comprimento e $L^2/g^2$ como escala
+característica de tempo. A escala de energia escolhida é $g^2$. Definimos,
+portanto,
+\begin{equation}
+    x^* = \frac{x}{L},
+    \qquad
+    V^* = \frac{V}{g^2},
+    \qquad
+    t^* = \frac{t}{L^2/g^2}
+         = \frac{g^2}{L^2}\,t.
+    \label{eq:variaveis_adimensionais}
+\end{equation}
+Aqui, $L$ é o período espacial do potencial, enquanto $g$ representa a
+amplitude associada ao ruído térmico na equação de Langevin. Para
+$\gamma=1$, como adotado neste trabalho, $g^2=2k_B T$.
+
+É importante destacar que essa adimensionalização é utilizada para expressar
+e organizar os parâmetros dos experimentos numéricos. A equação de Langevin
+não é reescrita em termos das variáveis com asterisco para a integração
+numérica. Em vez disso, os parâmetros especificados de forma adimensional
+são convertidos novamente para suas unidades dimensionais antes de serem
+utilizados pelo solver. Assim, a dinâmica é integrada na forma dimensional
+original do modelo.
+
+Por exemplo, para o potencial periódico de período $L=a+b$, podemos
+especificar sua geometria por meio da razão
+\begin{equation}
+    a^*=\frac{a}{L},
+    \qquad
+    b^*=\frac{b}{L}.
+\end{equation}
+Como $a+b=L$, essas variáveis satisfazem $a^*+b^*=1$. A altura do potencial
+e o tempo de chaveamento são parametrizados, respectivamente, por
+\begin{equation}
+    V_0^*=\frac{V_0}{g^2},
+    \qquad
+    \tau^*=\frac{g^2}{L^2}\,\tau.
+\end{equation}
+Se houver uma largura característica $\sigma$ na definição do potencial ou
+da condição inicial, sua forma adimensional é
+\begin{equation}
+    \sigma^*=\frac{\sigma}{L}.
+\end{equation}
+
+Na implementação, a conversão para as grandezas dimensionais é feita por
+\begin{equation}
+    a=L a^*,
+    \qquad
+    b=L b^*,
+    \qquad
+    V_0=g^2 V_0^*,
+    \qquad
+    \tau=\frac{L^2}{g^2}\tau^*,
+    \qquad
+    \sigma=L\sigma^*.
+    \label{eq:retorno_dimensional}
+\end{equation}
+Da mesma maneira, caso o passo temporal e o tempo total sejam definidos
+adimensionalmente, suas conversões são
+\begin{equation}
+    \Delta t=\frac{L^2}{g^2}\Delta t^*,
+    \qquad
+    t_{\mathrm{max}}=\frac{L^2}{g^2}t_{\mathrm{max}}^*.
+\end{equation}
+
+Desse modo, $a^*$ controla a assimetria geométrica do potencial,
+$V_0^*$ controla sua intensidade relativa à escala $g^2$, e $\tau^*$
+determina o tempo de chaveamento relativo à escala difusiva $L^2/g^2$.
+Essa parametrização permite investigar o comportamento do motor em termos
+de combinações adimensionais, mantendo inalterada a equação dimensional
+efetivamente integrada pelo código.
+
+\subsection{Otimização estocástica dos parâmetros}
+
+Após identificar o comportamento da velocidade de deriva em função do tempo
+de chaveamento, buscamos determinar uma configuração dos parâmetros do motor
+que maximize essa velocidade. Para isso, implementamos um algoritmo de busca
+local estocástica no espaço de quatro parâmetros adimensionais,
+\begin{equation}
+    \boldsymbol{p}
+    =(\tau^*,a^*,V_0^*,\sigma^*).
+\end{equation}
+A função objetivo é a velocidade média de deriva obtida numericamente para
+cada configuração,
+\begin{equation}
+    \mathcal{V}(\boldsymbol{p})
+    = \mathbb{E}[v_B^*(\boldsymbol{p})],
+\end{equation}
+em que a média é estimada a partir de um conjunto finito de simulações
+estocásticas. O objetivo do procedimento é encontrar, dentro de uma região
+previamente delimitada do espaço de parâmetros, uma configuração que
+maximize essa estimativa.
+
+
+A busca é restrita a um hipercubo definido por limites inferiores e superiores
+para cada uma das quatro coordenadas. A configuração inicial deve pertencer
+a essa região. Como os parâmetros $\tau^*$ e $a^*$ são explorados por meio
+de variações aditivas, enquanto $V_0^*$ e $\sigma^*$ são positivos e podem
+variar multiplicativamente, utilizamos a transformação
+\begin{equation}
+    \boldsymbol{q}
+    =(\tau^*,a^*,\ln V_0^*,\ln\sigma^*).
+    \label{eq:coordenadas_otimizacao}
+\end{equation}
+A busca é realizada nessas coordenadas transformadas. Dessa forma, passos
+iguais em $\ln V_0^*$ ou $\ln\sigma^*$ correspondem a variações relativas,
+em vez de variações absolutas, dos parâmetros originais. Ao avaliar uma
+configuração, retornamos às variáveis físicas por meio de
+\begin{equation}
+    V_0^*=\exp(q_3),
+    \qquad
+    \sigma^*=\exp(q_4),
+\end{equation}
+mantendo $\tau^*=q_1$ e $a^*=q_2$.
+
+\paragraph{Geração de novas configurações.}
+
+Em cada iteração, sorteamos uma das 4 direções com reposição, e esclhemos essa direção como direção de melhora. Análogo a um gradiente estocástico.
+$\boldsymbol{u}$ de norma unitária no espaço de busca. A partir da
+configuração atual $\boldsymbol{q}$, propomos
+\begin{equation}
+    \boldsymbol{q}_{\mathrm{prop}}
+    =
+    \boldsymbol{q}
+    +\alpha\,\boldsymbol{u},
+    \label{eq:proposta_otimizacao}
+\end{equation}
+
+Uma proposta que ultrapasse os limites do domínio não é descartada. Em vez
+disso, sua coordenada excedente é refletida em relação à face correspondente
+do hipercubo. Esse procedimento mantém todas as configurações propostas
+dentro da região permitida, sem introduzir uma preferência por pontos
+próximos ao centro do domínio.
+
+\paragraph{Avaliação estatística e comparação pareada.}
+
+Como a velocidade de deriva é estimada por simulações estocásticas, cada
+configuração produz um conjunto de resultados, e não um único valor
+determinístico. Para reduzir o efeito das flutuações estatísticas na
+comparação entre duas configurações, utilizamos as mesmas sementes aleatórias
+nas simulações da configuração atual e da configuração proposta.
+
+Sejam $v_i^{\mathrm{atual}}$ e $v_i^{\mathrm{prop}}$ as velocidades obtidas
+com a mesma semente $i$. Definimos as diferenças pareadas
+\begin{equation}
+    d_i=v_i^{\mathrm{prop}}-v_i^{\mathrm{atual}},
+\end{equation}
+e calculamos sua média e seu erro padrão:
+\begin{equation}
+    \overline{d}
+    =\frac{1}{N_s}\sum_{i=1}^{N_s}d_i,
+    \qquad
+    \mathrm{EP}(\overline{d})
+    =\frac{s_d}{\sqrt{N_s}},
+    \label{eq:erro_pareado}
+\end{equation}
+em que $N_s$ é o número de sementes e $s_d$ é o desvio padrão amostral
+das diferenças. O uso das mesmas sementes caracteriza uma comparação
+pareada: em vez de comparar duas médias obtidas por conjuntos independentes
+de realizações, comparamos diretamente os resultados correspondentes a
+cada semente. Isso permite que parte das flutuações comuns às duas
+configurações seja cancelada na diferença.
+
+Adotamos como critério de melhora estatisticamente convincente a condição
+\begin{equation}
+    \boxed{
+    \overline{d}>1{,}96\,
+    \mathrm{EP}(\overline{d})
+    }.
+    \label{eq:criterio_melhora}
+\end{equation}
+O fator $1{,}96$ corresponde ao limiar usual de aproximadamente 95\% em
+uma aproximação normal bilateral. Esse critério é utilizado aqui como
+regra operacional de comparação, e não como uma demonstração de que a
+configuração proposta seja o máximo global.
+
+Há também a possibilidade de uma proposta apresentar uma diferença média
+positiva, mas insuficiente para satisfazer a desigualdade
+\eqref{eq:criterio_melhora}. Nesse caso, a melhora é considerada
+estatisticamente inconclusiva. Para não impedir completamente o deslocamento
+do algoritmo em situações nas quais as diferenças são pequenas em relação
+ao ruído estatístico, permitimos aceitar um número limitado dessas propostas.
+Esse limite é controlado pelo parâmetro
+\texttt{max\_aceitacoes\_inconclusivas}. Uma proposta cuja diferença média
+seja não positiva é rejeitada.
+
+Portanto, uma proposta é aceita quando apresenta melhora convincente ou
+quando apresenta melhora positiva, mas inconclusiva, e ainda não foi
+atingido o limite de aceitações inconclusivas consecutivas. As aceitações
+inconclusivas são contabilizadas separadamente das melhorias convincentes.
+
+\paragraph{Adaptação do passo e critérios de parada.}
+
+O algoritmo acompanha o número de propostas consecutivas rejeitadas.
+Quando esse número atinge o limite
+\texttt{max\_sem\_melhora}, a fração de passo é reduzida pela metade,
+\begin{equation}
+    \alpha\longleftarrow\frac{\alpha}{2}.
+\end{equation}
+A busca passa, assim, a explorar vizinhanças menores da configuração atual.
+O procedimento é interrompido quando a fração de passo se torna inferior
+ao valor mínimo estabelecido, ou quando é atingido o número máximo de
+iterações.
+
+Além da configuração atual, o algoritmo armazena a melhor configuração
+encontrada até então, segundo a velocidade média estimada nas simulações.
+Essa distinção é importante: uma proposta aceita por apresentar uma
+melhora positiva, mas inconclusiva, pode se tornar a configuração atual
+sem necessariamente superar a melhor configuração previamente registrada.
+
+Para a configuração mantida como melhor, são registrados a velocidade
+média, o erro padrão da média e o desvio padrão entre as sementes. O erro
+padrão quantifica a incerteza da média estimada, enquanto o desvio padrão
+descreve a dispersão dos resultados individuais entre as sementes.
+
+\paragraph{Parâmetros utilizados.}
+
+Na implementação apresentada, a busca é realizada com cinco sementes
+aleatórias, mil partículas por simulação e até 500 iterações. O passo
+inicial corresponde a 10\% da largura de cada dimensão do domínio
+transformado. Após 12 rejeições consecutivas, esse passo é reduzido à
+metade, e a busca é interrompida quando ele fica abaixo do valor mínimo
+estabelecido. São permitidas até três aceitações inconclusivas consecutivas.
+
+O resultado do procedimento é, portanto, uma configuração de parâmetros
+que apresenta a maior velocidade média estimada entre as configurações
+registradas como melhores durante a busca. Como se trata de uma otimização
+local e estocástica, não há garantia de que o máximo global da função
+objetivo seja encontrado. A solução obtida também depende da configuração
+inicial, da região de busca e das realizações aleatórias utilizadas.
+
+\paragraph{Conversão para os parâmetros dimensionais.}
+
+A otimização é formulada em termos dos parâmetros adimensionais, mas cada
+avaliação da função objetivo é realizada pelo solver na forma dimensional
+original da equação de Langevin. Para cada proposta, os parâmetros são
+convertidos antes da simulação. Na implementação utilizada, essa conversão
+é feita segundo
+\begin{equation}
+    a=a^*L,\qquad
+    V_0=V_0^*g^2,\qquad
+    \sigma=\sigma^*L,
+\end{equation}
+e o tempo total de simulação é
+\begin{equation}
+    t_{\mathrm{total}}
+    =t_{\mathrm{total}}^*\frac{L^2}{g^2}.
+\end{equation}
+O código também utiliza as relações
+\begin{equation}
+    \tau=2\tau^*,
+    \qquad
+    \Delta t=\Delta t^*\,\tau.
+\end{equation}
+A segunda relação mantém fixada a razão $\Delta t/\tau$ ao longo da busca,
+de modo que o número de passos temporais por intervalo de chaveamento
+permanece constante. As relações específicas de conversão de $\tau$ e
+$\Delta t$ acima são as adotadas na implementação numérica.
+\subsection{Procedimento computacional}
+
+\subsection{Variáveis adimensionais }
+\section{Discussão}
+Escreva aqui a discussão dos resultados.
+
+\section{Conclusão}
+Escreva aqui a conclusão.
+
+\section{Outra Aplicação do Modelo}
+Além dos exemplos mencionados na introdução, o princípio de utilizar uma fonte externa fora do equilíbrio para converter flutuações térmicas em deslocamento direcionado manifesta-se em diversos outros processos fundamentais da biologia celular. Uma aplicação interessante desse modelo ocorre na translocação de proteínas, isto é, o processo pelo qual longas cadeias proteicas, após serem sintetizadas, precisam atravessar membranas celulares para chegar ao interior de organelas onde exercerão suas funções. Essa translocação exige uma força motriz para transportar as proteínas no interior da célula, e é justamente aí onde o modelo entra. Em 1992, Simon, Peskin e Oster tentaram responder a essa pergunta propondo que esse transporte opera exatamente a partir de um ruído térmico enviesado. Como discutimos, Feynman prova que é impossível que um sistema em equilíbrio funcione dessa maneira, portanto, o mecanismo proposto pelos pesquisadores opera a partir de assimetrias químicas entre os diferentes lados da membrana celular\textsuperscript{[10]}.
+
+Essa modelagem parece razoável pois, nesses sistemas, há uma enorme diversidade físico-química das macromoléculas que a célula precisa transportar através de poros aquosos, as quais podem ser hidrofóbicas ou apresentar cargas positivas e negativas, exigindo um mecanismo essencialmente abrangente\textsuperscript{[10]}. Explicações baseadas apenas em bombas mecânicas ou em gradientes eletrostáticos falham como regra geral, pois um motor convencional teria dificuldade para agarrar cadeias de polaridades tão variadas sem especificidade química, enquanto campos elétricos não são universais e acabariam retardando segmentos com carga oposta\textsuperscript{[10]}. Em contrapartida, a própria agitação térmica do meio já mantém as cadeias proteicas desenoveladas em constante movimento aleatório, permitindo que deslizem livremente para frente e para trás pelo canal de forma totalmente desordenada e rápida o suficiente para atender à demanda celular\textsuperscript{[10]}.
+
+Para converter esse passeio aleatório em deslocamento direcionado sem violar princípios de termodinâmica, o modelo propõe que eventos bioquímicos assimétricos no lado de destino da membrana funcionem como uma catraca, impedindo que os segmentos que já atravessaram o poro retrocedam\textsuperscript{[10]}. Na célula, esse bloqueio é realizado por processos como a ligação de chaperoninas, modificações covalentes ou o enovelamento mais compacto da cadeia induzido por diferenças de pH, força iônica ou pela clivagem da sequência sinal\textsuperscript{[10]}
+. Assim, a energia livre associada a essas reações e gradientes químicos retifica as flutuações térmicas naturais, explicando de maneira fisicamente consistente e robusta o transporte direcionado e com sentido bem definido de proteínas\textsuperscript{[10]}.
+
+\section{Referências}
+
+\noindent [1] MORAES, Bernardo S. \textit{Movimento browniano: uma abordagem moderna e acessível}. 2019. Trabalho de Conclusão de Curso (Graduação em Química) -- Departamento de Química, Instituto de Ciências Exatas, Universidade Federal de Minas Gerais, Belo Horizonte, 2019.
+
+\vspace{0.3cm}
+
+\noindent [2] ASTUMIAN, R. Dean. Thermodynamics and Kinetics of a Brownian Motor. \textit{Science}, v. 276, n. 5314, p. 917--922, 1997.
+
+\vspace{0.3cm}
+
+\noindent [3] REIMANN, Peter. Brownian motors: noisy transport far from equilibrium. \textit{Physics Reports}, v. 361, n. 2--4, p. 57--265, 2002.
+
+\vspace{0.3cm}
+\noindent [4] ALBERTS, B.; JOHNSON, A.; LEWIS, J.; RAFF, M.; ROBERTS, K.; WALTER, P. \textit{Molecular Biology of the Cell}. 4. ed. New York: Garland Science, 2002. 
+
+\vspace{0.3cm}
+\noindent [5] SCIENCEDIRECT. \textit{ATP Synthase}. In: Biochemistry, Genetics and Molecular Biology. Elsevier. Disponível em: https://www.sciencedirect.com/topics/biochemistry-genetics-and-molecular-biology/atp-synthase. 
+
+\vspace{0.3cm}
+\noindent [6] MORAES, I. N. \textit{Proteína bomba}. Revisão: Alexandre Campos Moraes Amato. Enciclopédia Médica, 1 jan. 2004 (atualizado em 10 out. 2026). Disponível em: https://enciclopedia.med.br/termos/proteina-bomba/. 
+
+\vspace{0.3cm}
+\noindent [7] AVELLANEDA BERNAL, D. R.; NARANJO MAYORGA, F. Fenómeno de transporte de una Kinesina como motor browniano con movimiento tipo Hand-Over-Hand. \textit{Revista Ciencia en Desarrollo}, v. 5, n. 2, p. 173--181, jul./dez. 2014. ISSN 0121-7488.
+
+\vspace{0.3cm}
+\noindent [8] OSTER, G.; WANG, H. ATP synthase: two motors, two fuels. \textit{Structure}, v. 7, n. 4, p. R67--R72, 15 abr. 1999. DOI: 10.1016/S0969-2126(99)80046-X.
+
+\vspace{0.3cm}
+\noindent [9] SMIRNOV, A. Yu.; SAVEL'EV, S.; MOUROKH, L. G.; NORI, F. Proton transport and torque generation in rotary biomotors. \textit{arXiv preprint} arXiv:0805.4544v1 [cond-mat.other], 29 maio 2008.
+
+\vspace{0.3cm}
+
+\noindent [10] SIMON, S.M.; PESKIN, C.S. Peskin; OSTER, G.F., 
+What drives the translocation of proteins?, \textit{Proc. Natl. Acad. Sci. U.S.A.} 89 (9) 3770-3774, https://doi.org/10.1073/pnas.89.9.3770 (1992).
+
+
+
+\end{document}

@@ -1,0 +1,1664 @@
+\documentclass[12pt, a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage[section]{placeins}
+
+\begin{document}
+
+% --- CAPA ---
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+
+    {\LARGE \textbf{Motores Brownianos - Simulações Computacionais e Aplicações}\par}
+    \vspace{1.5cm}
+
+    {\large Carlos E. L. Pereira\textsuperscript{1} e David F. Oliveira \textsuperscript{1}\par}
+    \vspace{0.3cm}
+    {\normalsize \textsuperscript{1}IMPA Tech\par}
+    \vspace{1cm}
+
+    {\large 14 de dezembro de 2026\par}
+    \vfill
+
+    \begin{abstract}
+        \noindent Neste trabalho, investigamos numericamente um motor browniano do tipo flashing ratchet, com o objetivo de identificar configurações de parâmetros que maximizem o transporte direcionado de partículas. Implementamos simulações baseadas nas equações de Langevin e Fokker–Planck e desenvolvemos um algoritmo de otimização estocástica para explorar o espaço de parâmetros do modelo. Os resultados permitiram identificar uma configuração que maximiza a velocidade média de deriva na região investigada, além de evidenciar a dependência aproximadamente linear e decrescente dessa velocidade com a aplicação de uma força externa. A comparação entre as duas abordagens numéricas apresentou concordância qualitativa, sustentando a utilização das simulações de Langevin no procedimento de otimização.
+    \end{abstract}
+
+    \vspace{2cm}
+\end{titlepage}
+
+% --- ÍNDICE ---
+\tableofcontents
+\newpage
+\section{Introdução}
+
+\hspace{0.4 cm} Apesar de ter sido propriamente tratado por Einstein, a ideia do movimento browniano remonta aos tempos da Grécia Antiga. Surge nessa época a ideia de movimentos da matéria que estão fora do alcance de nossa visão. Contudo, mesmo com estudos acerca de movimentos aleatórios de partículas ao longo da história, foi o botânico Robert Brown em
+1828, com seus estudos sobre o comportamento de uma suspensão de partículas de
+pólen em água, que tornou-se o pioneiro na investigação do movimento browniano\textsuperscript{[1]}. Seus relatos motivaram físicos e químicos a explicar o fenômeno, que foi propriamente descrito por Einstein em 1905 (Langevin também descreveu teóricamente esse fenômeno de maneira independente\textsuperscript{[2]}). Ao explicar o fenômeno pelas flutuações térmicas em escalas microscópicas, ele não só evidenciou a natureza atômica da matéria, como a teoria desenvolvida serviu como base para ideias como o modelo de motores brownianos.
+
+Esses motores surgem da tentativa de compreender como é possível extrair movimento direcionado e trabalho útil a partir da agitação térmica aleatória em escalas microscópicas. Como a segunda lei da termodinâmica impede que ruídos térmicos gerem algum tipo de viés no movimento browniano (mesmo em meios anisotrópicos), os motores brownianos operam necessariamente fora do equilíbrio\textsuperscript{[2]}. Conforme discutido por Astumian (1997)\textsuperscript{[2]}, quando um sistema não isotrópico é submetido a uma fonte externa de energia ou a reações químicas longe do equilíbrio, o ruído térmico deixa de ser um obstáculo e passa a ser convertido em deslocamento direcional.
+
+Uma das grandes motivações para o desenvolvimento da teoria acerca de modelos de motores brownianos tem suas raízes na biologia, no contexto de transporte intramolecular, mais especificamente na bioquímica de motores moleculares e \textit{pumps} moleculares\textsuperscript{[3]}. Nesse contexto, destacam-se três exemplos centrais de máquinas biológicas que operam em escala molecular: a caminhada da cinesina ao longo de microtúbulos, a síntese de ATP pela ATP sintase e as bombas moleculares de prótons através de membranas. Na biologia celular, a cinesina é uma proteína motora presente no transporte de organelas, na mitose e meiose, e no transporte de vesículas sinápticas entre os axônios, para realizar tais ações, essa proteína desloca-se sobre trilhos filamentosos polarizados chamados microtúbulos\textsuperscript{[4]}. A ATP sintase, por sua vez, é uma enzima rotatória inserida em membranas biológicas que usa a energia livre de um gradiente eletroquímico de protons, gerados pela cadeia respiratória para sintetizat ATP, a principal moeda energética celular\textsuperscript{[5]}. Já as bombas moleculares de prótons são proteínas transmembranares que utilizam energia, geralmente derivada da hidrólise de ATP, para transportar ativamente íons ou moléculas através de uma membrana biológica contra seu gradiente de concentração ou eletroquímico\textsuperscript{[6]}.
+
+Embora desempenhem funções distintas, esses três sistemas operam em meios essencialmente isotérmicos e podem ser modelados a partir dos mesmos princípios físicos de motores brownianos, a combinação de agitação térmica, anisotropia estrutural e uma fonte de energia fora do equilíbrio\textsuperscript{[2]}.No caso da cinesina, suas duas cabeças avançam alternadamente ao longo do microtúbulo (\textit{hand-over-hand}) impulsionadas pela hidrólise de ATP\textsuperscript{[7]}. Como a dissipação viscosa e o ruído térmico dominam a escala nanométrica, o sistema é modelado como duas partículas acopladas sob um potencial periódico assimétrico flutuante (\textit{flashing ratchet}), no qual o ciclo químico do ATP alterna o ancoramento das cabeças e retifica a difusão aleatória em passos direcionados\textsuperscript{[7]}. Na ATP sintase, a passagem de prótons através da enzima gera um movimento rotatório que fornece a energia mecânica necessária para sintetizar ATP\textsuperscript{[8]}. Nesse processo, a ligação e dissociação de prótons modulam forças eletrostáticas em uma estrutura assimétrica, enviesando as flutuações térmicas aleatórias em uma rotação unidirecional típica de uma catraca browniana\textsuperscript{[8]}. Por fim, nas bombas de prótons, de modo semelhante à ATP sintase operando de modo reverso, um torque externo gerado pela hidrólise de ATP força a rotação contrária do motor para transportar íons $\text{H}^+$ contra o gradiente eletroquímico da membrana\textsuperscript{[9]}. Nesse modelo, a captura e liberação de prótons em canais assimétricos, aliadas a interações eletrostáticas e barreiras hidrofóbicas, retificam as flutuações térmicas por um mecanismo de catraca browniana para impulsionar o fluxo iônico em uma única direção\textsuperscript{[9]}.
+
+Neste trabalho, consideramos um motor browniano justamente do tipo \textit{flashing ratchet}, no qual uma partícula browniana está sujeita a um potencial periódico assimétrico que é alternadamente ligado e desligado. Sua dinâmica é descrita pela equação de Langevin superamortecida,
+
+\[
+ \gamma \dot{x}(t)=-f(t)V'(x)+g\,\xi(t),
+\]
+
+\noindent em que \(V(x)\) representa o potencial periódico assimétrico, \(f(t)= 0 \text{ ou } 1\}\) determina seu estado de chaveamento e \(\xi(t)\) representa um ruído branco gaussiano associado às flutuações térmicas. A alternância entre os estados ligado e desligado, na presença da assimetria espacial do potencial, permite a emergência de um deslocamento médio direcional mesmo na ausência de uma força externa constante.
+
+.
+
+
+\section{Ferramental Computacional}
+
+\subsection{Modelo do potencial}
+
+O potencial base é uma onda dente de serra periódica de período $L=a+b$ e altura $V_0$, definida em $0\leq x<L$ por
+
+$$
+V(x)=\begin{cases}
+\dfrac{V_0}{b}x, & 0\leq x<b,\\[5pt]
+V_0-\dfrac{V_0}{a}(x-b), & b\leq x<L,
+\end{cases}
+\qquad V(x+L)=V(x).
+$$
+
+Quando $a\neq b$, o potencial torna-se assimétrico. No modelo numérico, $L$ define o período espacial, $V_0$ corresponde à altura da barreira, $a$ é o comprimento do ramo descendente e $b=L-a$ é o comprimento do ramo ascendente. O máximo do potencial ocorre em $x=b$. O parâmetro $\tau$ representa a duração de cada meia fase, isto é, o intervalo durante o qual o potencial permanece ligado ou desligado. Adotamos $\gamma=1$ e denotamos por $g$ a intensidade do ruído, de modo que o coeficiente de difusão é $D=g^2/2$.
+
+Como a serra possui quinas (derivada descontínua), suavizamos o potencial por meio de sua convolução periódica com uma gaussiana de largura $\sigma$:
+
+$$
+G_{\sigma,L}(x)=\sum_{m\in\mathbb{Z}}\frac{1}{\sqrt{2\pi}\sigma}\exp\!\left[-\frac{(x+mL)^2}{2\sigma^2}\right],
+\qquad
+V_{\sigma}(x)=\int_0^L G_{\sigma,L}(x-y)V(y)\,dy.
+$$
+
+Essa operação preserva o período e a assimetria do potencial, enquanto suaviza suas quinas. A intensidade da suavização é controlada pelo parâmetro $\sigma$. No espaço de Fourier, a convolução equivale a multiplicar cada modo $k_n=2\pi n/L$ pelo fator de atenuação
+
+$$
+\alpha_n=\exp\!\left[-\frac{1}{2}\left(\frac{2\pi n\sigma}{L}\right)^2\right].
+$$
+Os modos de alta frequência são atenuados, o que produz uma força suave e adequada à integração numérica. Além de $V_0$, $a$ e $L$, a representação do potencial depende de $\sigma$ e do número máximo de modos de Fourier incluídos na série.
+\begin{figure}
+    \centering
+    \includegraphics[width=1\linewidth]{imagem/foca .png}
+    \caption{ Potencial periódico assimétrico do tipo dente de serra e sua derivada espacial após a suavização por convolução gaussiana. Foram utilizados $L=2$, $g=1$ e os parâmetros adimensionais $(a^*,V_0^*,\sigma^*)=(0.9479,\,2.8125,\,0.0201)$, correspondentes aos parâmetros físicos $(a,b,V_0,\sigma)=(1.8958,\,0.1042,\,2.8125,\,0.0402)$. A representação utiliza 15 modos de Fourier e 2001 pontos uniformemente distribuídos no intervalo $x\in[0,2]$.}
+    \label{fig:potencial}
+\end{figure}
+Substituindo os coeficientes de Fourier do potencial original e incorporando o fator de atenuação gaussiana, obtemos a expressão explícita
+
+\[
+\begin{aligned}
+V_\sigma(x)=\frac{V_0}{2}
++\frac{V_0L^2}{2\pi^2ab}
+\sum_{n=1}^{N}
+\frac{\alpha_n}{n^2}
+\Bigg[
+&\left(\cos\frac{2\pi nb}{L}-1\right)
+\cos\frac{2\pi nx}{L}\\
+&+\sin\frac{2\pi nb}{L}
+\sin\frac{2\pi nx}{L}
+\Bigg].
+\end{aligned}
+\]
+
+Na implementação numérica, a série é truncada em $N$ modos.
+
+
+\subsection{Simulação estocástica: equação de Langevin}
+
+Com $\gamma=1$, a trajetória da partícula obedece à equação de Langevin:
+
+$$
+dx(t)=-f(t)V_{\sigma}'(x(t))\,dt+g\,dW_t,
+$$
+
+em que $W_t$ é um processo de Wiener ($\langle dW_t\rangle=0$, $\langle(dW_t)^2\rangle=dt$) e $f(t)$ inicia em zero, alternando entre $0$ e $1$ a cada intervalo $\tau$.
+
+Discretizando o tempo em passos $t_i=i\,\Delta t$, aplicamos o método de Euler--Maruyama:
+
+$$
+x_{i+1}=x_i-f(t_i)V_{\sigma}'(x_i)\,\Delta t
++g\sqrt{\Delta t}\,\xi_i,
+\qquad \xi_i\sim\mathcal{N}(0,1).
+$$
+
+Simulamos um conjunto de partículas inicialmente posicionadas em $x_0$, submetidas a realizações independentes do ruído. Ao longo do tempo, calculamos a posição média $\langle x(t)\rangle$, a variância e os histogramas de posição. Após descartar o regime transiente inicial, estimamos a velocidade de deriva $v_B$ pelo coeficiente angular de um ajuste linear de $\langle x(t)\rangle$ em função do tempo.
+
+% Inserir aqui a figura a ser gerada pela execução da simulação de Langevin:
+% posição média e variância em função do tempo, com a janela do ajuste tardio indicada.
+
+
+
+\subsection{Abordagem determinística: equação de Fokker--Planck}
+
+Partimos da equação de Langevin que descreve a evolução da posição de uma partícula:
+\begin{equation}
+    dx = F(x,t)\,dt + g\,dW_t,
+\end{equation}
+em que $F(x,t)=-f(t)V_\sigma'(x)$ representa a força determinística e $W_t$ é um processo de Wiener, responsável pelas flutuações térmicas.
+
+Para obter a evolução da densidade de probabilidade $\rho(x,t)$, utilizamos o lema de Itô. Para uma função teste $\varphi(x)$, sua variação infinitesimal é dada por
+\begin{equation}
+    d\varphi =
+    \left(
+    F\frac{\partial \varphi}{\partial x}
+    + \frac{g^2}{2}\frac{\partial^2\varphi}{\partial x^2}
+    \right)dt
+    +g\frac{\partial\varphi}{\partial x}dW_t.
+\end{equation}
+Tomando a média das realizações do processo, o último termo desaparece, pois o incremento de Wiener possui média nula. Integrando por partes e identificando os coeficientes da evolução da densidade, obtemos a equação de Fokker--Planck:
+\begin{equation}
+    \boxed{
+    \frac{\partial\rho}{\partial t}
+    =
+    -\frac{\partial}{\partial x}(F\rho)
+    +D\frac{\partial^2\rho}{\partial x^2}
+    },
+    \qquad D=\frac{g^2}{2}.
+\end{equation}
+
+O primeiro termo descreve o transporte determinístico da probabilidade causado pela força externa. Já o segundo, denominado termo de difusão, representa o espalhamento da distribuição de probabilidade provocado pelas flutuações térmicas. Mesmo na ausência de uma força externa, as partículas continuam realizando movimentos aleatórios, fazendo com que uma distribuição inicialmente localizada se alargue ao longo do tempo. O coeficiente $D$ determina a intensidade desse espalhamento: quanto maior a intensidade do ruído térmico, mais rapidamente ocorre a difusão.
+
+Essa descrição permite substituir o conjunto de trajetórias estocásticas pela evolução determinística de uma única função, $\rho(x,t)$, que contém a informação estatística sobre a posição das partículas.
+
+A condição inicial é dada por uma gaussiana estreita e normalizada, que representa uma partícula inicialmente localizada. Escrevemos a equação na forma conservativa, $\partial_t\rho=-\partial_x J$, e impomos condições de fluxo nulo nas bordas de um domínio suficientemente grande ($\gg L$), de modo que a probabilidade nas extremidades seja desprezível.
+
+
+A densidade de probabilidade $\rho(x,t)$ associada ao processo evolui segundo a equação de Fokker--Planck:
+
+$$
+\frac{\partial\rho}{\partial t}
+=-\frac{\partial}{\partial x}\bigl(F(x,t)\rho(x,t)\bigr)
++D\frac{\partial^2\rho}{\partial x^2},
+\qquad F(x,t)=-f(t)V_{\sigma}'(x),
+\qquad D=\frac{g^2}{2}.
+$$
+
+A condição inicial é dada por uma gaussiana estreita e normalizada, que representa uma partícula inicialmente localizada. Escrevemos a equação na forma conservativa, $\partial_t\rho=-\partial_xJ$, e impomos condições de fluxo nulo nas bordas de um domínio suficientemente grande ($\gg L$), de modo que a probabilidade nas extremidades seja desprezível.
+
+Em cada meia fase, a integração temporal utiliza o método de Crank--Nicolson (Figura~\ref{fig:stencil_fp}):
+
+$$
+\frac{p_j^{i+1}-p_j^i}{\Delta t}
+=
+-\frac{
+J_{j+\frac{1}{2}}^{i+\frac{1}{2}}
+-
+J_{j-\frac{1}{2}}^{i+\frac{1}{2}}
+}{\Delta x},
+$$
+
+em que $p^{i}_j=\rho(j\,\Delta x,i\,\Delta t)$. A discretização resulta em um sistema linear tridiagonal
+
+$$
+A^{i+1}p^{i+1}_j = B^{i+1} p^i_j,
+$$
+
+resolvido a cada passo pelo algoritmo de Thomas, monitorando a conservação de massa e a positividade de $\rho$. 
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{imagem/Crank–Nicolson Discretization Stencil.png}
+    \caption{Discretização espaço-temporal da equação de Fokker--Planck pelo método de Crank--Nicolson, com a densidade definida nos centros das células e as correntes avaliadas nas interfaces espaciais e no instante intermediário.}
+    \label{fig:esquema_fp}
+\end{figure}
+
+A posição média $\langle x(t)\rangle=\int x\rho(x,t)\,dx$ é calculada por quadratura na malha, e $v_B$ é obtida pelo ajuste linear no regime estacionário (após o transiente), de forma análoga ao caso estocástico.
+
+% Inserir aqui a figura a ser gerada pela execução de Fokker--Planck:
+% mapa de rho(x,t) e curva da média, com a janela usada para estimar v_B.
+\FloatBarrier
+\subsection{Escolha de variáveis adimensionais}
+
+Para organizar os experimentos numéricos, adotamos $L$ como escala de comprimento, $L^2/g^2$ como escala de tempo e $g^2$ ($=2k_B T$ para $\gamma=1$) como escala de energia:
+
+\begin{equation}
+    x^* = \frac{x}{L},
+    \qquad
+    V^* = \frac{V}{g^2},
+    \qquad
+    t^* = \frac{t}{L^2/g^2}
+         = \frac{g^2}{L^2}\,t.
+    \label{eq:variaveis_adimensionais}
+\end{equation}
+A escala de comprimento \(L\) corresponde ao período espacial do potencial, definindo a distância característica do sistema. A escala de tempo \(L^2/g^2\) representa o tempo característico necessário para que a difusão térmica produza um deslocamento da ordem de \(L\). Por sua vez, a escala de energia \(g^2\) está associada à intensidade das flutuações térmicas, sendo proporcional à temperatura do banho térmico. 
+Os parâmetros geométricos e dinâmicos adimensionais ficam definidos por:
+
+\begin{equation}
+    a^*=\frac{a}{L},
+    \qquad
+    b^*=\frac{b}{L} \quad (a^*+b^*=1),
+\end{equation}
+\begin{equation}
+    V_0^*=\frac{V_0}{g^2},
+    \qquad
+    \tau^*=\frac{g^2}{L^2}\,\tau,
+    \qquad
+    \sigma^*=\frac{\sigma}{L}.
+\end{equation}
+
+O solucionador integra a equação na forma dimensional. Portanto, antes de cada simulação, os parâmetros adimensionais são convertidos para suas unidades físicas pelas relações:
+
+\begin{equation}
+    a=L a^*,
+    \qquad
+    b=L b^*,
+    \qquad
+    V_0=g^2 V_0^*,
+    \qquad
+    \tau=\frac{L^2}{g^2}\tau^*,
+    \qquad
+    \sigma=L\sigma^*,
+    \label{eq:retorno_dimensional}
+\end{equation}
+\begin{equation}
+    \Delta t=\tau\Delta t^*,
+    \qquad
+    t_{\mathrm{max}}=\frac{L^2}{g^2}t_{\mathrm{max}}^*.
+\end{equation}
+
+Há uma particularidade na escolha de $\Delta t$: em vez de manter fixo o passo temporal dimensional, mantemos fixo o número de passos por intervalo de chaveamento, definido por $N=\tau/\Delta t$. Assim, como $\Delta t=0.02\tau$ nas simulações em que essa proporção é adotada, o passo temporal dimensional varia proporcionalmente a $\tau$.
+\subsection{Otimização estocástica dos parâmetros}
+
+Para maximizar a velocidade média de deriva $v_B^*(\boldsymbol{p})$, implementamos uma busca local estocástica no espaço $\boldsymbol{p} = (\tau^*,a^*,V_0^*,\sigma^*)$ restrito a um hipercubo. Como $V_0^*$ e $\sigma^*$ variam multiplicativamente, aplicamos a transformação logarítmica:
+
+\begin{equation}
+    \boldsymbol{q}
+    =(\tau^*,a^*,\ln V_0^*,\ln\sigma^*),
+    \label{eq:coordenadas_otimizacao}
+\end{equation}
+
+retornando às variáveis físicas via $V_0^*=\exp(q_3)$ e $\sigma^*=\exp(q_4)$.
+
+
+A cada iteração, sorteamos uma direção unitária $\boldsymbol{u}$, que altera apenas um dos parâmetros por vez, e propomos um deslocamento ao longo dessa direção:
+
+\begin{equation}
+    \boldsymbol{q}_{\mathrm{prop}}
+    =
+    \boldsymbol{q}
+    +\gamma\,\boldsymbol{u}.
+    \label{eq:proposta_otimizacao}
+\end{equation}
+
+Caso $\boldsymbol{q}_{\mathrm{prop}}$ ultrapasse os limites do hipercubo, a coordenada excedente é refletida na face correspondente.
+
+Para reduzir os efeitos do ruído estatístico, avaliamos tanto $\boldsymbol{q}$ quanto $\boldsymbol{q}_{\mathrm{prop}}$ e estimamos as incertezas associadas às respectivas velocidades médias pelo método de *bootstrap*. Definimos:
+
+$$
+\Delta = v^*_B(\boldsymbol{q}_{\mathrm{prop}}) - v^*_B(\boldsymbol{q}).
+$$
+
+Se $\Delta < 0$, descartamos imediatamente a proposta, retornando ao valor anterior e repetindo a busca.
+
+Por outro lado, se $\Delta > 0$, ainda não podemos concluir que houve uma melhoria, pois ela pode ser consequência do ruído estatístico. Como o bootstrap reamostra os resultados, obtemos uma distribuição de valores possíveis para $\Delta$, a partir da qual construímos um intervalo de confiança. Se o limite inferior desse intervalo for negativo, a melhoria é considerada inconclusiva, pois ainda não podemos descartar a possibilidade de que ela seja decorrente de flutuações estatísticas.
+
+Para evitar que a busca fique estagnada em regiões nas quais as melhorias são difíceis de distinguir do ruído, estabelecemos também um limite para o número de propostas inconclusivas que podem ser aceitas consecutivamente.
+
+Assim, propostas para as quais $\Delta\leq 0$ são rejeitadas. Quando $\Delta>0$, mas o limite inferior do intervalo de confiança satisfaz $\Delta_{\mathrm{inf}}\leq 0$, a melhoria é considerada inconclusiva. Essas propostas podem ser aceitas provisoriamente, desde que não tenha sido atingido o limite definido por \texttt{max\_aceitacoes\_inconclusivas}.
+
+
+Após \texttt{max\_sem\_melhora} rejeições consecutivas, o passo é reduzido pela metade:
+
+\begin{equation}
+    \alpha\longleftarrow\frac{\alpha}{2}.
+\end{equation}
+
+O algoritmo é encerrado quando o tamanho do passo atinge um valor mínimo ou quando o número máximo de iterações é alcançado. Ao final, é armazenada a melhor configuração encontrada.
+\subsection{Interpretação física da configuração otimizada}
+
+O comportamento observado pode ser interpretado à luz do mecanismo de retificação característico dos motores brownianos. Durante a fase em que o potencial permanece desligado, a distribuição de partículas se alarga devido à difusão térmica. A escala característica desse alargamento é
+\begin{equation}
+    \ell_g = g\sqrt{\tau}.
+\end{equation}
+
+
+A eficiência da retificação depende da relação entre essa escala e as distâncias que separam os mínimos das barreiras adjacentes do potencial. Quando a escala difusiva é muito pequena em comparação com essas distâncias, poucas partículas conseguem atravessar as barreiras durante a fase livre. Por outro lado, quando ela é excessivamente grande, o atravessamento ocorre em ambas as direções, reduzindo a assimetria responsável pelo transporte direcionado.
+
+Para a configuração identificada pelo procedimento de otimização, obtivemos $a^*=0.93925$ e $b^*=0.06075$. Definindo $\ell_g^*=\ell_g/L$ e utilizando a relação $\tau^*=g^2\tau/L^2$, temos
+
+\begin{equation}
+    \begin{aligned}
+        \ell_g^* &= \sqrt{\tau^*} \\
+                 &= \sqrt{0.04828} \approx 0.220.
+    \end{aligned}
+\end{equation}
+
+
+Observamos, portanto, que a escala difusiva é maior que a distância até a barreira mais próxima, mas permanece inferior à distância até a barreira oposta. Essa relação favorece o atravessamento preferencial da barreira mais próxima durante a fase de difusão livre. Quando o potencial é religado, as partículas que atravessaram essa barreira tendem a ser capturadas pelo mínimo adjacente, produzindo uma transferência líquida de probabilidade ao longo do sentido preferencial do potencial.
+
+Esse resultado fornece uma interpretação física para a configuração encontrada pelo otimizador: a velocidade de deriva é favorecida por uma combinação entre a assimetria espacial do potencial e o tempo de difusão livre, que permite atravessamentos preferenciais sem promover uma dispersão excessiva entre células vizinhas.
+
+\newpage
+
+
+\section{Testes numéricos e discussão}
+\subsection{Simulação de Langevin}
+Inicialmente, avaliamos a evolução do sistema por meio das simulações de Langevin. Nesse teste, estimamos a velocidade de deriva a partir de um ajuste linear realizado na segunda metade do intervalo de simulação, após o descarte do transiente inicial. Também comparamos a variância das posições com o resultado conhecido para o caso de difusão livre:
+
+$$
+\operatorname{Var}(X_{\mathrm{difusivo}})=g^2t
+$$
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.8\linewidth]{imagem/langeva.png}
+    \caption{Trajetórias de 1000 partículas brownianas simuladas pela equação de Langevin, para os parâmetros adimensionais \((\tau^*,a^*,V_0^*,\sigma^*)=(0.1,\,0.9479,\,2.8125,\,0.0201)\), com \(L=2\), \(g=1\) e força externa nula. A integração foi realizada com passo temporal \(\Delta t^*=0.01\), durante um intervalo total \(t_{\mathrm{total}}^*=100\), utilizando 15 modos de Fourier. A velocidade média de deriva foi estimada por ajuste linear de \(\langle x(t)\rangle\) no intervalo \(t^*\in[50.005,100]\), resultando em \(v_B^*=0.4548\).}
+    \label{fig:stencil_fp}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}{0.4\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{imagem/TRAJETORIA-100Particulas.png}
+        \caption{Teste 1: $\Delta t^*=0.01$, $N=100$ e 15 modos de Fourier.}
+        \label{fig:teste1}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}{0.4\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{imagem/TRAJETORIA-150MODOS.png}
+        \caption{Teste 2: $\Delta t^*=0.05$, $N=1000$ e 150 modos de Fourier.}
+        \label{fig:teste2}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}{0.4\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{imagem/TRAJETORIA-dx0.05.png}
+        \caption{Teste 3: $\Delta t^*=0.01$, $N=1000$ e 15 modos de Fourier.}
+        \label{fig:teste3}
+    \end{subfigure}
+    \caption{Comparação dos resultados da velocidade de deriva para diferentes
+    configurações numéricas, mantendo fixos os parâmetros físicos do modelo.
+    São variados o passo temporal $\Delta t^*$, o número de partículas $N$ e
+    o número de modos de Fourier utilizados na representação do potencial.}
+    \label{fig:testes_numericos}
+\end{figure}
+Para avaliar a sensibilidade dos resultados aos parâmetros numéricos
+da simulação de Langevin, realizamos testes variando o passo temporal,
+o número de partículas e a quantidade de modos de Fourier utilizados
+na representação do potencial. Mantivemos fixos os parâmetros físicos
+e adimensionais do sistema, bem como o tempo total de simulação
+$t_{\mathrm{total}}^*=100$.
+Esses resultados sugerem que, para a configuração considerada,
+o passo temporal exerce uma influência particularmente significativa
+sobre a estimativa da velocidade de deriva. A comparação entre as
+duas simulações com $\Delta t^*=0.01$ também sugere que a redução
+do número de partículas de $1000$ para $100$ não altera
+substancialmente o valor estimado, embora possa aumentar sua
+incerteza estatística.
+
+Portanto, os testes indicam que a escolha do passo temporal merece
+atenção especial na construção das simulações.
+\newpage
+\subsection{Comparação entre Langevin e Fokker--Planck}
+Para comparar as abordagens de Langevin e Fokker--Planck, utilizamos a seguinte configuração de parâmetros adimensionais
+\[
+(\tau^*,a^*,V_0^*,\sigma^*)=
+(0.1,\,0.94,\,2.8125,\,0.0201).
+\]
+Adotamos $L=2$ e $g=1$, correspondendo aos parâmetros físicos
+\[
+(\tau,a,V_0,\sigma)=
+(0.4,\,1.88,\,2.8125,\,0.0402).
+\]
+Não foi aplicada força externa constante, de modo que o coeficiente angular adicional ao potencial foi fixado em zero.
+
+A integração estocástica foi realizada pelo método de Euler--Maruyama, utilizando $10\,000$ partículas independentes e $5\,000$ passos temporais. O passo de integração foi definido como
+\[
+\Delta t=0.02\tau=0.008,
+\]
+correspondendo a um tempo total de simulação
+\[
+t_{\mathrm{total}}^*=10,
+\qquad
+t_{\mathrm{total}}=40.
+\]
+A distribuição inicial foi uma gaussiana centrada na posição inicial, com largura adimensional $0.05$. O potencial foi representado utilizando $15$ modos de Fourier.
+
+Para a abordagem determinística, a equação de Fokker--Planck foi integrada em um domínio adimensional
+\[
+x^*\in[-50,100],
+\]
+discretizado em $120\,000$ células, com espaçamento $\Delta x^*=0.00125$. A evolução foi realizada durante o mesmo intervalo temporal da simulação de Langevin.
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=.8\linewidth]{imagem/t4.png}
+    \caption{Evolução temporal da posição média adimensional
+$\langle x^*(t^*)\rangle$, obtida pelos métodos de Langevin e
+Fokker--Planck. As retas representam os ajustes lineares realizados
+na segunda metade do intervalo de simulação, dos quais foram
+estimadas as velocidades de deriva
+$v^*_{\mathrm{Langevin}}=0.4558$ e
+$v^*_{\mathrm{FP}}=0.4056$.}
+    \label{fig:trajetorias_langevin}
+\end{figure}
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.8\linewidth]{imagem/v4.png}
+    \caption{Evolução temporal da variância da posição
+$\operatorname{Var}[x^*(t^*)]$, que caracteriza a dispersão espacial das
+partículas ao longo da dinâmica.}
+    \label{fig:media_fp_langevin}
+\end{figure}
+A análise estatística da simulação estocástica foi complementada por um procedimento de \textit{bootstrap} com $200$ reamostragens, utilizando $10\,000$ partículas por instante amostrado. Para comparar as distribuições de probabilidade, foram armazenados histogramas em três instantes: inicial, intermediário e final da simulação.
+
+Ao término da integração de Fokker--Planck, a massa total da distribuição permaneceu igual a $1.00000000$, com perda de massa estimada em aproximadamente $8.4\times10^{-11}$. A densidade mínima foi da ordem de $10^{-229}$, sem massa negativa detectável. Esses resultados indicam boa conservação de massa e positividade numérica para a configuração considerada.
+
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}[b]{0.4\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{imagem/d_1.png}
+        \caption{$t^*=0.2$}
+        \label{fig:densidade_t02}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.4\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{imagem/d4.png}
+        \caption{$t^*=5$}
+        \label{fig:densidade_t5}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.4\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{imagem/d2.png}
+        \caption{$t^*=10$}
+        \label{fig:densidade_t10}
+    \end{subfigure}
+
+    \caption{Evolução temporal da distribuição de probabilidade $\rho(x^*,t^*)$ obtida pela equação de Fokker--Planck. São apresentados os perfis nos instantes $t^*=0.2$, $t^*=5$ e $t^*=10$.}
+    \label{fig:evolucao_densidade}
+\end{figure}
+
+Os ajustes lineares realizados na segunda metade do intervalo
+temporal fornecem
+\[
+v^*_{\mathrm{Langevin}}=0.4558,
+\qquad
+v^*_{\mathrm{FP}}=0.4056.
+\]
+A diferença relativa entre as velocidades estimadas é de aproximadamente $11\%$. Portanto, embora os métodos apresentem comportamento qualitativamente semelhante, ainda há uma discrepância quantitativa perceptível. Essa semelhança também pode ser observada nas distribuições espaciais das partículas, representadas pelos histogramas.
+
+
+A discrepância entre as velocidades pode estar associada às incertezas estatísticas da simulação de Langevin e aos erros numéricos da discretização espacial e temporal na solução de Fokker--Planck. Apesar dessa diferença quantitativa, a semelhança entre as distribuições indica que ambas as abordagens reproduzem aspectos importantes da dinâmica do sistema. Para o procedimento de otimização, a escolha do método pode, portanto, considerar critérios práticos, como o custo computacional e a facilidade de implementação.
+\begin{figure}[ht]
+    \centering
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{imagem/t1.png}
+        \caption{$\Delta x^*=0.0125$}
+        \label{fig:media_dx_00125}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{imagem/t2.png}
+        \caption{$\Delta x^*=0.005$}
+        \label{fig:media_dx_0005}
+    \end{subfigure}
+
+    \caption{Comparação da evolução temporal da posição média $\langle x^*(t^*)\rangle$ para diferentes resoluções espaciais na solução de Fokker--Planck. A curva de referência ao fundo corresponde à simulação de Langevin.}
+    \label{fig:convergencia_media_dx}
+\end{figure}
+A solução de Fokker--Planck foi calculada com espaçamento espacial $\Delta x^*=0.00125$, correspondente a 40 pontos por intervalo de comprimento $b^*=0.05$. Essa resolução permite representar adequadamente as variações espaciais da densidade de probabilidade. Embora as velocidades de deriva estimadas apresentem uma discrepância quantitativa, a evolução temporal das posições médias e as distribuições obtidas pelos dois métodos exibem comportamento qualitativamente semelhante. Por esse motivo, optamos por utilizar o método de Langevin na otimização: sua implementação vetorizada permite evoluir simultaneamente muitas trajetórias independentes e, para o problema considerado, apresenta menor custo computacional do que a solução de Fokker--Planck na malha espacial adotada.
+
+Em princípio, é possível reduzir a resolução espacial e, assim, diminuir o custo computacional da solução de Fokker--Planck. Os testes com $\Delta x^*=0.0125$ e $\Delta x^*=0.005$ permitem avaliar essa possibilidade. Há, contudo, uma dificuldade adicional: à medida que o tempo máximo de simulação aumenta, a distribuição de probabilidade se alarga e pode se aproximar das bordas do domínio. Para evitar que as condições de contorno interfiram na dinâmica, é necessário ampliar o domínio espacial e, consequentemente, aumentar o número de pontos da discretização, mesmo quando o espaçamento da malha é mantido.
+
+
+ Também desenvolvemos um script de otimização baseado na equação de Fokker--Planck, que permite realizar a busca utilizando essa abordagem.
+
+ \subsection{Varredura e otimização}
+
+Os parâmetros utilizados nas simulações anteriores podem não parecer naturais à primeira vista. Sua escolha, contudo, foi precedida por uma etapa exploratória no espaço de parâmetros. Inicialmente, realizamos uma varredura da velocidade de deriva em função de $\tau^*$, mantendo os demais parâmetros fixos. Em seguida, investigamos a influência dos outros parâmetros sobre o comportamento do motor, com o objetivo de identificar regiões de interesse para a aplicação do algoritmo de otimização apresentado anteriormente. 
+
+Essas investigações preliminares foram realizadas durante o desenvolvimento do trabalho e orientaram tanto a escolha dos parâmetros quanto a construção do método de otimização. Como as varreduras iniciais tinham caráter exploratório, não foi mantido um registro sistemático de todas as configurações investigadas. Apresentamos, a seguir, alguns exemplos representativos, que ajudam a contextualizar a escolha dos parâmetros utilizados nas simulações.
+
+Para exemplificar, realizamos uma varredura da velocidade de deriva em função de $\tau^*$, mantendo os demais parâmetros fixos. Foram considerados seis valores igualmente espaçados no intervalo $[0.01,0.1]$, enquanto adotamos
+\[
+a^*=0.85,\qquad V_0^*=2.8,\qquad \sigma^*=0.05.
+\]
+
+As simulações foram realizadas pelo método de Langevin, utilizando $2000$ partículas por realização, $15$ modos de Fourier e tempo total adimensional $t_{\mathrm{total}}^*=10$. O passo temporal foi definido como uma fração fixa do intervalo de chaveamento, $\Delta t=0.02\tau$, de modo que o número de passos de integração variou conforme o valor de $\tau^*$. Para cada configuração, a velocidade de deriva foi estimada por meio de um ajuste linear realizado na segunda metade do intervalo de simulação.
+
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.5\linewidth]{imagem/varredura_tau.png}
+    \caption{Velocidade de deriva adimensional $v_B^*$ em função do
+tempo de chaveamento $\tau^*$, mantendo fixos
+$a^*=0.85$, $V_0^*=2.8$ e $\sigma^*=0.05$.
+Os resultados foram obtidos por simulações de Langevin,
+com $2000$ partículas e tempo total $t_{\mathrm{total}}^*=10$.}
+    \label{fig:variancia_fp_langevin}
+\end{figure}
+
+Após a análise exploratória da dependência da velocidade de deriva em relação ao intervalo de chaveamento, estendemos o procedimento de otimização para considerar simultaneamente os quatro parâmetros adimensionais do modelo: $\tau^*$, $a^*$, $V_0^*$ e $\sigma^*$. O objetivo foi identificar uma configuração que maximizasse a velocidade de deriva do motor dentro da região de parâmetros investigada.
+
+A melhor configuração encontrada foi
+\[
+(\tau^*,a^*,V_0^*,\sigma^*) =
+(0.04828,\;0.93925,\;2.90536,\;0.01582).
+\]
+Considerando $L=2$ e $g=1$, os parâmetros físicos correspondentes são
+\[
+(\tau,a,V_0,\sigma) =
+(0.19310,\;1.87849,\;2.90536,\;0.03164).
+\]
+
+A simulação foi realizada utilizando $2000$ partículas, $15$ modos de Fourier e duas sementes aleatórias, $17$ e $29$. O tempo total de evolução foi $t^*_{\mathrm{total}}=25$, com passo temporal definido por $\Delta t=0.02\tau$, correspondendo a um passo físico de aproximadamente $3.86\times10^{-3}$. Para estimar a velocidade de deriva, foi realizado um ajuste linear da posição média na segunda metade da evolução temporal, desconsiderando, portanto, a primeira metade como regime transiente.
+
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.8\linewidth]{imagem/variancia_trajetorias_otimizacao.png}
+    \caption{Evolução temporal da variância das posições das partículas
+    para a configuração otimizada. A reta representa o ajuste linear
+    realizado na segunda metade da simulação, cuja inclinação foi
+    $0.82144$.}
+    \label{fig:variancia_otimizada}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.8\linewidth]{imagem/dfas.png}
+    \caption{Velocidade de deriva em função dos parâmetros adimensionais
+    $(\tau^*,a^*,V_0^*,\sigma^*)$, obtida durante o procedimento de
+    otimização. O ponto destacado corresponde à melhor configuração
+    encontrada:
+    $(0.04828,\,0.93925,\,2.90536,\,0.01582)$.}
+    \label{fig:velocidade_otimizada}
+\end{figure}
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{imagem/new force.png}
+    \caption{Potencial e força correspondentes à configuração otimizada. Como $\sigma^*$ é pequeno, o potencial suavizado permanece próximo do perfil dente de serra não suavizado; por isso, observa-se um padrão oscilatório na representação da força.}
+    \label{fig:varredura_tau}
+\end{figure}
+Além da posição média, analisamos a evolução temporal da variância das posições das partículas. O ajuste linear realizado no mesmo intervalo resultou em
+\[
+\operatorname{Var}[x^*(t^*)]
+\simeq 0.82144\,t^*+0.01461.
+\]
+O crescimento aproximadamente linear da variância é compatível com um regime de difusão efetiva, no qual o espalhamento das trajetórias aumenta proporcionalmente ao tempo. Nesse caso, a inclinação do ajuste permite estimar o coeficiente de difusão efetivo adimensional:
+\[
+D_{\mathrm{ef}}^* \simeq
+\frac{0.82144}{2}=0.41072.
+\]
+Essa grandeza caracteriza a dispersão das trajetórias em torno da posição média e fornece informação complementar à velocidade de deriva.
+
+A Figura~\ref{fig:variancia_otimizada} apresenta a evolução temporal da variância, juntamente com o ajuste linear utilizado para estimar sua taxa de crescimento. Já a Figura~\ref{fig:velocidade_otimizada} apresenta a velocidade de deriva em função dos parâmetros do modelo, destacando a configuração selecionada pelo procedimento de otimização.
+É importante ressaltar que a configuração apresentada corresponde ao melhor resultado encontrado pelo algoritmo na região explorada, não constituindo, por si só, uma demonstração de máximo global. Ainda assim, ela fornece uma indicação de quais combinações de parâmetros favorecem o transporte direcionado no modelo considerado.
+
+Uma possível extensão do procedimento de otimização consiste em
+considerar não apenas a velocidade de deriva, mas também a dispersão
+da distribuição de partículas. De fato, maximizar o deslocamento médio
+não garante, por si só, um transporte eficiente e controlado, uma vez
+que uma configuração pode apresentar elevada velocidade de deriva
+acompanhada de um espalhamento significativo das trajetórias.
+
+Uma maneira de incorporar esse aspecto seria modificar a função
+objetivo do algoritmo, introduzindo uma penalização associada à
+variância ou ao coeficiente de difusão efetivo. Por exemplo, poderia
+ser considerada uma função proporcional a
+\[
+J(\mathbf p)=\frac{v(\mathbf p)^2}{D_{\mathrm{ef}}(\mathbf p)},
+\]
+em que $D_{\mathrm{ef}}$ caracteriza o crescimento temporal da
+variância da distribuição. Alternativamente, a velocidade e a
+difusão poderiam ser tratadas como objetivos independentes, permitindo
+identificar configurações que representam diferentes compromissos
+entre rapidez e controle da dispersão. Essa extensão, entretanto, não foi explorada no presente trabalho.
+\FloatBarrier
+
+
+\subsection{Potencial em rampa}
+
+Nesta seção, investigamos a dependência da velocidade de deriva $v^*$ em relação à carga adimensional $\alpha^*$ para diferentes configurações dos parâmetros do motor. O objetivo é analisar como esses parâmetros influenciam a resposta do sistema à aplicação de uma força externa.
+
+As varreduras foram realizadas para 21 valores uniformemente espaçados de $\alpha^*$ no intervalo $[0,2]$. Em cada configuração, a velocidade de deriva foi estimada utilizando os últimos 50\% da trajetória. As simulações empregaram $\Delta t^*=0.005$, $t_{\mathrm{total}}^*=50$, 1000 partículas, a semente aleatória 12345 e 120 modos de Fourier.
+
+Os valores de referência utilizados foram
+\[
+a^*=0.9479104,\qquad
+V_0^*=2.81248725,\qquad
+\sigma^*=0.02009179.
+\]
+Foram realizadas quatro varreduras de $\tau^*$, mantendo os parâmetros do
+potencial fixos nos valores de referência, e três varreduras independentes
+de cada parâmetro do potencial, mantendo $\tau^*=0.1$ e os demais parâmetros
+fixos. Para cada parâmetro, foram considerados três níveis: 80\%, 100\% e
+120\% do respectivo valor de referência.
+
+A Figura~\ref{fig:ajustes_varreduras} reúne os ajustes lineares obtidos para
+todas as configurações, na forma
+\[
+v^*(\alpha^*)=m\alpha^*+b.
+\]
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{retas_ajustadas_todas.png}
+    \caption{Ajustes lineares da velocidade de deriva em função da carga
+    adimensional para as diferentes configurações dos parâmetros do motor.
+    Cada reta corresponde a uma varredura de um dos parâmetros
+    $\tau^*$, $a^*$, $V_0^*$ ou $\sigma^*$.}
+    \label{fig:ajustes_varreduras}
+\end{figure}
+
+Observa-se que todas as configurações apresentam uma dependência
+aproximadamente linear e decrescente de $v^*$ com $\alpha^*$. Isso indica
+que, no intervalo investigado, o aumento da carga reduz sistematicamente
+a velocidade de deriva.
+
+Apesar da semelhança qualitativa entre as curvas, existem diferenças
+quantitativas perceptíveis entre os ajustes. A inclinação $m$ e o
+intercepto $b$ variam conforme os parâmetros do motor, indicando que
+tanto a sensibilidade à carga quanto a velocidade de deriva na ausência
+de força dependem da configuração do potencial e do tempo característico
+de chaveamento.
+
+Entre as varreduras realizadas, a alteração de $V_0^*$ produz uma mudança
+particularmente perceptível no intercepto: sua redução para 80\% do valor
+de referência diminui $b$, enquanto seu aumento para 120\% o eleva.
+Também se observa que a variação de $a^*$ modifica consideravelmente a
+velocidade de deriva inicial. Já as alterações de $\tau^*$ e $\sigma^*$
+produzem variações mais moderadas nos coeficientes dos ajustes.
+
+Por fim, todas as retas apresentam um cruzamento com $v^*=0$ dentro do
+intervalo analisado. Esse cruzamento fornece uma estimativa da carga para
+a qual a velocidade média de deriva se anula, permitindo comparar a
+resposta de cada configuração ao aumento da força externa.
+
+\section{Conclusão}
+
+
+Neste trabalho, investigamos numericamente o funcionamento e a otimização de um motor browniano do tipo \textit{flashing ratchet}. As simulações permitiram identificar configurações de parâmetros que maximizam a velocidade média de deriva na região explorada, evidenciando como a assimetria espacial do potencial e seu chaveamento temporal podem converter flutuações térmicas em transporte direcionado.
+
+A comparação entre as abordagens de Langevin e Fokker--Planck revelou concordância qualitativa, embora tenha sido observada uma diferença quantitativa entre as velocidades de deriva estimadas. Os testes numéricos também permitiram avaliar a sensibilidade dos resultados aos parâmetros de integração e à discretização. Por fim, observou-se uma dependência aproximadamente linear e decrescente da velocidade de deriva em relação à carga externa, no intervalo investigado.
+
+Como perspectiva futura, pretende-se estender a otimização para além da maximização do deslocamento médio, incorporando também critérios relacionados à dispersão das trajetórias, buscando configurações que conciliem transporte eficiente e menor espalhamento.
+
+
+\section{Outra Aplicação do Modelo}
+Além dos exemplos mencionados na introdução, o princípio de utilizar uma fonte externa fora do equilíbrio para converter flutuações térmicas em deslocamento direcionado manifesta-se em diversos outros processos fundamentais da biologia celular. Uma aplicação interessante desse modelo ocorre na translocação de proteínas, isto é, o processo pelo qual longas cadeias proteicas, após serem sintetizadas, precisam atravessar membranas celulares para chegar ao interior de organelas onde exercerão suas funções. Essa translocação exige uma força motriz para transportar as proteínas no interior da célula, e é justamente aí onde o modelo entra. Em 1992, Simon, Peskin e Oster tentaram responder a essa pergunta propondo que esse transporte opera exatamente a partir de um ruído térmico enviesado. Como discutimos, Feynman prova que é impossível que um sistema em equilíbrio funcione dessa maneira, portanto, o mecanismo proposto pelos pesquisadores opera a partir de assimetrias químicas entre os diferentes lados da membrana celular\textsuperscript{[10]}.
+
+Essa modelagem parece razoável pois, nesses sistemas, há uma enorme diversidade físico-química das macromoléculas que a célula precisa transportar através de poros aquosos, as quais podem ser hidrofóbicas ou apresentar cargas positivas e negativas, exigindo um mecanismo essencialmente abrangente\textsuperscript{[10]}. Explicações baseadas apenas em bombas mecânicas ou em gradientes eletrostáticos falham como regra geral, pois um motor convencional teria dificuldade para agarrar cadeias de polaridades tão variadas sem especificidade química, enquanto campos elétricos não são universais e acabariam retardando segmentos com carga oposta\textsuperscript{[10]}. Em contrapartida, a própria agitação térmica do meio já mantém as cadeias proteicas desenoveladas em constante movimento aleatório, permitindo que deslizem livremente para frente e para trás pelo canal de forma totalmente desordenada e rápida o suficiente para atender à demanda celular\textsuperscript{[10]}.
+
+Para converter esse passeio aleatório em deslocamento direcionado sem violar princípios de termodinâmica, o modelo propõe que eventos bioquímicos assimétricos no lado de destino da membrana funcionem como uma catraca, impedindo que os segmentos que já atravessaram o poro retrocedam\textsuperscript{[10]}. Na célula, esse bloqueio é realizado por processos como a ligação de chaperoninas, modificações covalentes ou o enovelamento mais compacto da cadeia induzido por diferenças de pH, força iônica ou pela clivagem da sequência sinal\textsuperscript{[10]}
+. Assim, a energia livre associada a essas reações e gradientes químicos retifica as flutuações térmicas naturais, explicando de maneira fisicamente consistente e robusta o transporte direcionado e com sentido bem definido de proteínas\textsuperscript{[10]}.
+
+\section{Referências}
+
+\noindent [1] MORAES, Bernardo S. \textit{Movimento browniano: uma abordagem moderna e acessível}. 2019. Trabalho de Conclusão de Curso (Graduação em Química) -- Departamento de Química, Instituto de Ciências Exatas, Universidade Federal de Minas Gerais, Belo Horizonte, 2019.
+
+\vspace{0.3cm}
+
+\noindent [2] ASTUMIAN, R. Dean. Thermodynamics and Kinetics of a Brownian Motor. \textit{Science}, v. 276, n. 5314, p. 917--922, 1997.
+
+\vspace{0.3cm}
+
+\noindent [3] REIMANN, Peter. Brownian motors: noisy transport far from equilibrium. \textit{Physics Reports}, v. 361, n. 2--4, p. 57--265, 2002.
+
+\vspace{0.3cm}
+\noindent [4] ALBERTS, B.; JOHNSON, A.; LEWIS, J.; RAFF, M.; ROBERTS, K.; WALTER, P. \textit{Molecular Biology of the Cell}. 4. ed. New York: Garland Science, 2002. 
+
+\vspace{0.3cm}
+\noindent [5] SCIENCEDIRECT. \textit{ATP Synthase}. In: Biochemistry, Genetics and Molecular Biology. Elsevier. Disponível em: https://www.sciencedirect.com/topics/biochemistry-genetics-and-molecular-biology/atp-synthase. 
+
+\vspace{0.3cm}
+\noindent [6] MORAES, I. N. \textit{Proteína bomba}. Revisão: Alexandre Campos Moraes Amato. Enciclopédia Médica, 1 jan. 2004 (atualizado em 10 out. 2026). Disponível em: https://enciclopedia.med.br/termos/proteina-bomba/. 
+
+\vspace{0.3cm}
+\noindent [7] AVELLANEDA BERNAL, D. R.; NARANJO MAYORGA, F. Fenómeno de transporte de una Kinesina como motor browniano con movimiento tipo Hand-Over-Hand. \textit{Revista Ciencia en Desarrollo}, v. 5, n. 2, p. 173--181, jul./dez. 2014. ISSN 0121-7488.
+
+\vspace{0.3cm}
+\noindent [8] OSTER, G.; WANG, H. ATP synthase: two motors, two fuels. \textit{Structure}, v. 7, n. 4, p. R67--R72, 15 abr. 1999. DOI: 10.1016/S0969-2126(99)80046-X.
+
+\vspace{0.3cm}
+\noindent [9] SMIRNOV, A. Yu.; SAVEL'EV, S.; MOUROKH, L. G.; NORI, F. Proton transport and torque generation in rotary biomotors. \textit{arXiv preprint} arXiv:0805.4544v1 [cond-mat.other], 29 maio 2008.
+
+\vspace{0.3cm}
+
+\noindent [10] SIMON, S.M.; PESKIN, C.S. Peskin; OSTER, G.F., 
+What drives the translocation of proteins?, \textit{Proc. Natl. Acad. Sci. U.S.A.} 89 (9) 3770-3774, https://doi.org/10.1073/pnas.89.9.3770 (1992).
+
+\newpage
+\appendix
+\section{Códigos Computacionais e Reprodutibilidade}
+
+\subsection{Organização do diretório do projeto}
+
+O código-fonte utilizado nas simulações e análises está disponível no repositório \texttt{https://github.com/C4rl-LP/Trabalho-de-Mec-nica-Estat-stica-.git} e encontra-se estruturado como um pacote Python instalável, separando a biblioteca numérica dos scripts de execução e dos arquivos de saída:
+
+\begin{itemize}
+    \item \texttt{motores\_brownianos/}: núcleo reutilizável do projeto. Contém os solucionadores de Langevin (\texttt{solver.py}) e de Fokker--Planck (\texttt{fokker\_planck.py} e \texttt{fokker\_planck\_motor.py}), a definição do potencial dente de serra suavizado (\texttt{potencial\_e\_forca.py}), a rotina do experimento da rampa (\texttt{rampa.py}), a conversão entre unidades adimensionais e físicas (\texttt{parametros.py}), as rotinas de otimização (\texttt{otimizacao.py}) e os utilitários de ajuste linear e relatório (\texttt{analise.py} e \texttt{relatorios.py}).
+    \item \texttt{experimentos/}: pontos de entrada executáveis via \texttt{python -m experimentos.<nome>}. Reúne os scripts responsáveis por gerar as figuras e executar as varreduras e otimizações, destacando-se \texttt{plot\_potencial\_e\_forca.py}, \texttt{grafico\_langevin\_trajetorias.py}, \texttt{experimento\_comparacao\_langevin\_fokker\_planck.py} e o seletor \texttt{reproduzir\_figuras.py}.
+    \item \texttt{resultados/}: diretório de saída organizado em \texttt{figuras/} (gráficos gerados), \texttt{dados/} (arquivos HDF5 e tabelas) e \texttt{potencial\_rampa/} (resultados e ajustes da varredura de carga).
+    \item \texttt{tests/}: testes unitários executáveis com \texttt{unittest} para verificar a conversão de parâmetros adimensionais, a conservação de massa no solver de Fokker--Planck e a consistência dos sinais de deriva.
+    \item \texttt{artigo/}, \texttt{docs/} e \texttt{notebooks/}: manuscritos e figuras do artigo em LaTeX, documentação técnica de arquitetura e cadernos Jupyter auxiliares.
+\end{itemize}
+
+\subsection{Reprodução seletiva das figuras}
+
+Para evitar a reexecução simultânea de todas as simulações, o script \texttt{experimentos/reproduzir\_figuras.py} reutiliza diretamente as funções \texttt{main} dos scripts já existentes em \texttt{experimentos/}, parametrizadas com os valores descritos ao longo deste texto:
+
+\begin{itemize}
+    \item \textbf{Figura~\ref{fig:esquema_fp} (Figura 2)}: diagrama ilustrativo do estêncil de Crank--Nicolson, sem reprodução por código.
+    \item \textbf{Figuras~\ref{fig:potencial} e \ref{fig:varredura_tau} (Figuras 1 e 12)}: potencial e força suavizados, gerados por \texttt{experimentos/plot\_potencial\_e\_forca.py}.
+    \item \textbf{Figuras~\ref{fig:stencil_fp}, \ref{fig:testes_numericos} e \ref{fig:variancia_otimizada} (Figuras 3, 4 e 10)}: trajetórias de Langevin, testes numéricos 1--3 e variância na configuração otimizada, gerados por \texttt{experimentos/grafico\_langevin\_trajetorias.py}.
+    \item \textbf{Figuras~\ref{fig:trajetorias_langevin}--\ref{fig:convergencia_media_dx} (Figuras 5, 6, 7 e 8)}: comparação entre Langevin e Fokker--Planck (médias, variâncias, distribuições e convergência em $\Delta x^*$), geradas por \texttt{experimentos/experimento\_comparacao\_langevin\_fokker\_planck.py}.
+    \item \textbf{Figuras~\ref{fig:variancia_fp_langevin}, \ref{fig:velocidade_otimizada} e \ref{fig:ajustes_varreduras} (Figuras 9, 11 e 13)}: correspondem aos scripts dedicados \texttt{experimento\_varredura\_tau.py}, \texttt{otimizacao\_estocastica.py} e \texttt{experimento\_varredura\_alpha\_rampa.py}.
+\end{itemize}
+
+\subsection{Código de reprodução das figuras a partir dos parâmetros do texto}
+
+O trecho abaixo apresenta o módulo \texttt{experimentos/reproduzir\_figuras.py}, que centraliza os parâmetros dos testes descritos neste documento e invoca diretamente os scripts de plotagem originais:
+
+{\small
+\begin{verbatim}
+import argparse
+from functools import partial
+
+from experimentos import (
+    experimento_comparacao_langevin_fokker_planck,
+    grafico_langevin_trajetorias,
+    plot_potencial_e_forca,
+)
+
+_PARAMS_COMP = dict(
+    tau_star=0.1,
+    a_star=0.94,
+    V0_star=2.8125,
+    sigma_star=0.0201,
+    dt_relativo=0.02,
+    tempo_total_star=10.0,
+    L=2.0,
+    g=1.0,
+    n_particulas=10000,
+    n_modos=15,
+    largura_inicial_star=0.05,
+    coeficiente_angular_potencial=0.0,
+    x_min_fp_star=-50.0,
+    x_max_fp_star=100.0,
+    n_bootstrap=200,
+)
+
+CATALOGO = {
+    "1": partial(
+        plot_potencial_e_forca.main,
+        L=2.0, g=1.0, a_star=0.9479, V0_star=2.8125,
+        sigma_star=0.0201, n_modos=15, n_pontos=2001,
+        nome_arquivo="fig01_potencial_e_forca.png",
+    ),
+    "3": partial(
+        grafico_langevin_trajetorias.main,
+        parametros=(0.1, 0.9479, 2.8125, 0.0201),
+        alpha_rampa_star=0.0, n_particulas=1000, L=2.0, g=1.0,
+        dt_star=0.01, tempo_total_star=100.0, n_modos=15,
+        nome_arquivo="fig03_langevin_1000_particulas.png",
+    ),
+    "4a": partial(
+        grafico_langevin_trajetorias.main,
+        parametros=(0.1, 0.9479, 2.8125, 0.0201),
+        alpha_rampa_star=0.0, n_particulas=100, L=2.0, g=1.0,
+        dt_star=0.01, tempo_total_star=100.0, n_modos=15,
+        nome_arquivo="fig04a_teste1_100_particulas.png",
+    ),
+    "4b": partial(
+        grafico_langevin_trajetorias.main,
+        parametros=(0.1, 0.9479, 2.8125, 0.0201),
+        alpha_rampa_star=0.0, n_particulas=1000, L=2.0, g=1.0,
+        dt_star=0.05, tempo_total_star=100.0, n_modos=150,
+        nome_arquivo="fig04b_teste2_150_modos.png",
+    ),
+    "4c": partial(
+        grafico_langevin_trajetorias.main,
+        parametros=(0.1, 0.9479, 2.8125, 0.0201),
+        alpha_rampa_star=0.0, n_particulas=1000, L=2.0, g=1.0,
+        dt_star=0.01, tempo_total_star=100.0, n_modos=15,
+        nome_arquivo="fig04c_teste3_dt001.png",
+    ),
+    # Figuras 5, 6 e 7 compartilham a mesma execucao:
+    "5-7": partial(
+        experimento_comparacao_langevin_fokker_planck.main,
+        **_PARAMS_COMP, dx_fp_star=0.00125,
+        prefixo_arquivo="fig05_07_comparacao",
+    ),
+    "8a": partial(
+        experimento_comparacao_langevin_fokker_planck.main,
+        **_PARAMS_COMP, dx_fp_star=0.0125,
+        prefixo_arquivo="fig08a_dx_00125",
+    ),
+    "8b": partial(
+        experimento_comparacao_langevin_fokker_planck.main,
+        **_PARAMS_COMP, dx_fp_star=0.005,
+        prefixo_arquivo="fig08b_dx_0005",
+    ),
+    "10": partial(
+        grafico_langevin_trajetorias.main,
+        parametros=(0.04828, 0.93925, 2.90536, 0.01582),
+        alpha_rampa_star=0.0, n_particulas=2000, L=2.0, g=1.0,
+        dt_star=0.02 * 0.04828, tempo_total_star=25.0, n_modos=15,
+        semente=17, nome_arquivo="fig10_variancia_otimizada.png",
+    ),
+    "12": partial(
+        plot_potencial_e_forca.main,
+        L=2.0, g=1.0, a_star=0.93925, V0_star=2.90536,
+        sigma_star=0.01582, n_modos=15, n_pontos=2001,
+        nome_arquivo="fig12_potencial_e_forca_otimizado.png",
+    ),
+}
+\end{verbatim}
+}
+
+\subsection{Módulos principais do pacote \texttt{motores\_brownianos}}
+
+Por fim, apresentam-se os quatro módulos centrais da biblioteca \texttt{motores\_brownianos/}, responsáveis pela integração estocástica de Langevin, pela solução determinística de Fokker--Planck, pela construção do potencial suavizado e pelo algoritmo de otimização estocástica.
+
+\subsubsection*{\texttt{motores\_brownianos/solver.py} --- Integração de Langevin}
+
+{\small
+\begin{verbatim}
+"""Solvers for the project's Langevin dynamics."""
+
+from pathlib import Path
+
+import numpy as np
+
+
+class langevin:
+    """Euler–Maruyama solver for an overdamped Langevin equation.
+
+    ``vderivada`` is the derivative of the potential, ``dV/dx``. The position
+    update is ``x <- x - dV/dx * f(t) * dt + g * dW`` with
+    ``dW ~ Normal(0, dt)``. ``funcao_resposta`` receives the integer step.
+    """
+
+    def __init__(
+        self,
+        dt: float,
+        tau_resposta: float,
+        g: float,
+        N_pontos: int,
+        vderivada,
+        funcao_resposta,
+        rng=None,
+    ):
+        self.dt = dt
+        self.tau_resposta = tau_resposta
+        self.g = g
+        self.N_pontos = N_pontos
+        self.funcao_resposta = funcao_resposta
+        self.vderivada = vderivada
+        self.rng = rng
+
+    def V_derivada(self, x: np.ndarray) -> np.ndarray:
+        return self.vderivada(x)
+
+    def Funcao_resposta(self, n: int) -> float:
+        return self.funcao_resposta(n)
+
+    def winner_process(self, dt: float, N_pontos: int) -> np.ndarray:
+        if self.rng is None:
+            return np.random.normal(0, np.sqrt(dt), N_pontos)
+        return self.rng.normal(0, np.sqrt(dt), N_pontos)
+
+    def resolver_ate_n_estatisticas(
+        self, N: int, x0: float, passos_salvos=None, progresso_a_cada=None
+    ):
+        """Return post-step statistics and, optionally, particle snapshots.
+
+        ``x0`` may be a scalar or one initial position per particle. When
+        ``passos_salvos`` is supplied, it contains zero-based step indices and
+        the return value also includes ``(indices, snapshots)``.
+        """
+        x_atual = np.broadcast_to(np.asarray(x0, dtype=float), (self.N_pontos,)).copy()
+        if passos_salvos is not None:
+            passos_salvos = np.asarray(passos_salvos, dtype=int)
+            if passos_salvos.ndim != 1 or np.any(passos_salvos < 0) or np.any(passos_salvos >= N):
+                raise ValueError("passos_salvos deve conter índices entre 0 e N-1")
+            snapshots = np.empty((passos_salvos.size, self.N_pontos), dtype=float)
+            indices_snapshot = {int(passo): i for i, passo in enumerate(passos_salvos)}
+        tempos = (np.arange(N) + 1) * self.dt
+        media = np.empty(N, dtype=float)
+        variancia = np.empty(N, dtype=float)
+
+        for i in range(N):
+            resposta = self.Funcao_resposta(i)
+            dW = self.winner_process(self.dt, self.N_pontos)
+            x_atual = (
+                x_atual
+                - self.V_derivada(x_atual) * resposta * self.dt
+                + self.g * dW
+            )
+            media[i] = np.mean(x_atual)
+            variancia[i] = np.var(x_atual)
+            if passos_salvos is not None and i in indices_snapshot:
+                snapshots[indices_snapshot[i]] = x_atual
+            if progresso_a_cada and (i + 1) % progresso_a_cada == 0:
+                print(f"Langevin: passo {i + 1}/{N}", end="\r", flush=True)
+
+        if passos_salvos is not None:
+            if progresso_a_cada:
+                print(f"Langevin: passo {N}/{N}")
+            return tempos, media, variancia, snapshots
+        if progresso_a_cada:
+            print(f"Langevin: passo {N}/{N}")
+        return tempos, media, variancia
+
+    def resolver_ate_n(
+        self,
+        N: int,
+        x0: float,
+        quando_salvar_passo: int,
+        bins: int = 100,
+        range_hist: tuple = None,
+        nome_arquivo: str = "resultados/dados/dados.h5",
+    ):
+        """Save sampled ensemble histograms to an HDF5 file."""
+        import h5py
+
+        x_atual = np.full(self.N_pontos, x0, dtype=float)
+        n_salvos = (N - 1) // quando_salvar_passo + 1
+        Path(nome_arquivo).parent.mkdir(parents=True, exist_ok=True)
+        with h5py.File(nome_arquivo, "w") as arquivo:
+            histogramas = arquivo.create_dataset(
+                "histogramas", shape=(n_salvos, bins), dtype=np.float64
+            )
+            tempos = arquivo.create_dataset("tempo", shape=(n_salvos,), dtype=np.float64)
+            bins_dataset = arquivo.create_dataset("bins", shape=(bins,), dtype=np.float64)
+            indice_histograma = 0
+
+            for i in range(N):
+                resposta = self.Funcao_resposta(i)
+                dW = self.winner_process(self.dt, self.N_pontos)
+                x_atual = (
+                    x_atual
+                    - self.V_derivada(x_atual) * resposta * self.dt
+                    + self.g * dW
+                )
+
+                if i % quando_salvar_passo == 0:
+                    hist, edges = np.histogram(
+                        x_atual,
+                        bins=bins,
+                        range=range_hist,
+                        density=True,
+                    )
+                    histogramas[indice_histograma] = hist
+                    tempos[indice_histograma] = (i + 1) * self.dt
+                    bins_dataset[:] = (edges[:-1] + edges[1:]) / 2
+                    indice_histograma += 1
+\end{verbatim}
+}
+
+\subsubsection*{\texttt{motores\_brownianos/fokker\_planck.py} --- Solução determinística}
+
+{\small
+\begin{verbatim}
+"""Solver 1D conservativo para a equação de Fokker--Planck.
+
+Usa volumes finitos nas interfaces, fluxo nulo nas bordas e Crank--Nicolson
+para cada intervalo em que a força é fixa. A malha ``espaco`` contém os
+centros das células; por isso a densidade é normalizada com ``dx * sum(p)``.
+"""
+
+import numpy as np
+from scipy.sparse import diags, eye
+from scipy.sparse.linalg import factorized
+
+
+class FokkerPlanck1D:
+    """Propagador de densidades para ``dp/dt = -d(F p)/dx + D d²p/dx²``.
+
+    ``F(x, t)`` deve retornar a velocidade de deriva (força dividida por
+    ``gamma``). Com ``gamma=1``, como no projeto, é a força ``-dV/dx``.
+    """
+
+    def __init__(self, g: float, F):
+        if not np.isfinite(g) or g <= 0:
+            raise ValueError("g deve ser positivo e finito")
+        if not callable(F):
+            raise TypeError("F deve ser uma função F(x, t)")
+        self.g = float(g)
+        self.D = self.g**2 / 2.0
+        self.funcao_F = F
+
+    def F(self, x, t):
+        """Avalia a velocidade de deriva, preservando o formato de ``x``."""
+        valor = np.asarray(self.funcao_F(np.asarray(x), t), dtype=float)
+        if valor.ndim == 0:
+            valor = np.full_like(np.asarray(x, dtype=float), valor.item())
+        return np.broadcast_to(valor, np.shape(x)).astype(float, copy=False)
+
+    @staticmethod
+    def validar_malha(espaco):
+        x = np.asarray(espaco, dtype=float)
+        if x.ndim != 1 or x.size < 3 or not np.all(np.isfinite(x)):
+            raise ValueError("espaco deve ser um vetor finito com ao menos 3 células")
+        dxs = np.diff(x)
+        if np.any(dxs <= 0) or not np.allclose(dxs, dxs[0]):
+            raise ValueError("os centros da malha devem ser uniformes e crescentes")
+        return x, float(dxs[0])
+
+    def calcular_estatistica(self, p, espaco):
+        """Retorna média e variância usando a quadratura de volumes finitos."""
+        x, dx = self.validar_malha(espaco)
+        p = np.asarray(p, dtype=float)
+        if p.shape != x.shape:
+            raise ValueError("p e espaco devem ter o mesmo shape")
+        massa = float(np.sum(p) * dx)
+        if not np.isfinite(massa) or massa <= 0:
+            raise ValueError("a densidade deve ter massa positiva e finita")
+        media = float(np.sum(p * x) * dx / massa)
+        variancia = float(np.sum(p * (x - media) ** 2) * dx / massa)
+        return media, variancia
+
+    def operador(self, forca_faces, dx):
+        """Monta o gerador espacial conservativo com fluxo externo zero."""
+        Ff = np.asarray(forca_faces, dtype=float)
+        n = Ff.size - 1
+
+        if n < 3 or dx <= 0 or not np.all(np.isfinite(Ff)):
+            raise ValueError("forças nas interfaces ou dx inválidos")
+
+        # Fluxo: J = F*p - D*dp/dx
+        a = self.D / dx + Ff / 2
+        b = -self.D / dx + Ff / 2
+
+        inferior = a[1:n] / dx
+        superior = -b[1:n] / dx
+
+        diagonal = np.empty(n)
+        diagonal[0] = -a[1] / dx
+        diagonal[1:-1] = (b[1:n - 1] - a[2:n]) / dx
+        diagonal[-1] = b[-2] / dx
+
+        return diags(
+            (inferior, diagonal, superior),
+            offsets=(-1, 0, 1),
+            shape=(n, n),
+            format="csc",
+        )
+
+    def preparar_avancador(self, forca_faces, dx, dt):
+        """Fatora uma etapa de Crank--Nicolson para força constante no passo."""
+        if not np.isfinite(dt) or dt <= 0:
+            raise ValueError("dt deve ser positivo e finito")
+        gerador = self.operador(forca_faces, dx)
+        n = gerador.shape[0]
+        I = eye(n, format="csc")
+        esquerda = I - 0.5 * dt * gerador
+        direita = I + 0.5 * dt * gerador
+        resolver = factorized(esquerda)
+
+        def avancar(p):
+            return np.asarray(resolver(direita @ np.asarray(p, dtype=float)))
+
+        return avancar
+
+    def evolucao(
+        self,
+        dt: float,
+        p0: np.ndarray,
+        N_max: int,
+        espaco: np.ndarray,
+        salvar_distribuicao: bool = False,
+        tau_resposta: float | None = None,
+        indices_distribuicao=None,
+        progresso_a_cada=None,
+    ):
+        """Evolui a densidade em passos ``dt`` e retorna histórico e momentos."""
+        x, dx = self.validar_malha(espaco)
+        p = np.asarray(p0, dtype=float).copy()
+        if p.shape != x.shape or N_max < 1 or dt <= 0:
+            raise ValueError("p0 deve acompanhar a malha e N_max/dt ser positivos")
+        massa0 = float(np.sum(p) * dx)
+        if massa0 <= 0 or not np.isfinite(massa0):
+            raise ValueError("p0 deve ter massa positiva e finita")
+
+        massa_inicial = float(np.sum(p) * dx)
+        if indices_distribuicao is not None and not salvar_distribuicao:
+            raise ValueError("indices_distribuicao requer salvar_distribuicao=True")
+        if salvar_distribuicao:
+            if indices_distribuicao is None:
+                indices_distribuicao = np.arange(N_max)
+            else:
+                indices_distribuicao = np.asarray(indices_distribuicao, dtype=int)
+                if (indices_distribuicao.ndim != 1 or np.any(indices_distribuicao < 0)
+                        or np.any(indices_distribuicao >= N_max)):
+                    raise ValueError("índices de distribuição fora do intervalo")
+            mapa_distribuicoes = {
+                int(indice): i for i, indice in enumerate(indices_distribuicao)
+            }
+            historico = np.empty((len(indices_distribuicao), x.size), dtype=float)
+        else:
+            mapa_distribuicoes = {}
+            historico = None
+        medias = np.empty(N_max, dtype=float)
+        variancias = np.empty(N_max, dtype=float)
+        faces = np.concatenate(([x[0] - dx / 2], (x[:-1] + x[1:]) / 2,
+                                [x[-1] + dx / 2]))
+        cache = {}
+
+        for n in range(N_max):
+            medias[n], variancias[n] = self.calcular_estatistica(p, x)
+            if n in mapa_distribuicoes:
+                historico[mapa_distribuicoes[n]] = p
+            if n == N_max - 1:
+                break
+            t0 = n * dt
+            t1 = (n + 1) * dt
+            limites = [t0]
+            if tau_resposta is not None:
+                if tau_resposta <= 0:
+                    raise ValueError("tau_resposta deve ser positivo")
+                tolerancia = 1e-12 * max(1.0, abs(t0), abs(t1), tau_resposta)
+                k0 = int(np.floor(t0 / tau_resposta + 1e-12)) + 1
+                while k0 * tau_resposta < t1 - tolerancia:
+                    instante = k0 * tau_resposta
+                    if instante > t0 + tolerancia:
+                        limites.append(instante)
+                    k0 += 1
+            limites.append(t1)
+            for ta, tb in zip(limites[:-1], limites[1:]):
+                tm = 0.5 * (ta + tb)
+                Ff = self.F(faces, tm)
+                chave = (tb - ta, Ff.tobytes())
+                avancar = cache.get(chave)
+                if avancar is None:
+                    avancar = self.preparar_avancador(Ff, dx, tb - ta)
+                    cache[chave] = avancar
+                p = avancar(p)
+            if progresso_a_cada and (n + 1) % progresso_a_cada == 0:
+                massa = float(np.sum(p) * dx)
+                massa_perdida = massa_inicial - massa
+                massa_negativa = float(-np.sum(p[p < 0]) * dx)
+                print(
+                    f"Fokker–Planck: passo {n + 1}/{N_max - 1} | "
+                    f"massa={massa:.8f} | perdida={massa_perdida:.3e} | "
+                    f"mín(rho)={np.min(p):.3e} | massa negativa={massa_negativa:.3e}",
+                    end="\r",
+                    flush=True,
+                )
+
+        if progresso_a_cada:
+            massa = float(np.sum(p) * dx)
+            massa_perdida = massa_inicial - massa
+            massa_negativa = float(-np.sum(p[p < 0]) * dx)
+            print(
+                f"Fokker–Planck: passo {N_max - 1}/{N_max - 1} | "
+                f"massa={massa:.8f} | perdida={massa_perdida:.3e} | "
+                f"mín(rho)={np.min(p):.3e} | massa negativa={massa_negativa:.3e}"
+            )
+        return historico, medias, variancias
+
+
+flock_plank_crank = FokkerPlanck1D
+\end{verbatim}
+}
+
+\subsubsection*{\texttt{motores\_brownianos/potencial\_e\_forca.py} --- Construção do potencial}
+
+{\small
+\begin{verbatim}
+import numpy as np
+
+
+def alpha_gaussiana(n: int, sigma: float, L: float):
+    if sigma < 0:
+        raise ValueError("'sigma' deve ser não negativo.")
+    if L <= 0:
+        raise ValueError("'L' deve ser positivo.")
+    return np.exp(-0.5 * (2 * np.pi * n * sigma / L) ** 2)
+
+
+class SerraFourierAtenuada:
+    def __init__(self, alpha: callable, a: float, L: float, V_0):
+        self.alpha = alpha
+        self.a = a
+        self.b = L - a
+        self.L = L
+        self.V_0 = V_0
+
+    def alpha_n_atenuacao(self, n: int):
+        """Fator de atenuação aplicado ao harmônico de índice ``n``."""
+        return self.alpha(n)
+
+    def sigma_n(self, n: int):
+        """Alias para o fator de atenuação do harmônico ``n``."""
+        return self.alpha_n_atenuacao(n)
+
+    def V_original(self, x, alpha_rampa: float = 0.0):
+        x_mod = np.mod(x, self.L)
+        return np.where(
+            x_mod < self.b,
+            self.V_0 * x_mod / self.b,
+            -self.V_0 / self.a * (x_mod - self.b) + self.V_0,
+        ) + alpha_rampa * np.asarray(x)
+
+    def forca_original(self, x, alpha_rampa: float = 0.0):
+        """Força ``-dV/dx`` da serra somada à rampa linear."""
+        x_mod = np.mod(x, self.L)
+        return np.where(x_mod < self.b, -self.V_0 / self.b, self.V_0 / self.a) - alpha_rampa
+
+    forca_orginial = forca_original
+
+    def an(self, n: int, atenuado: bool = True):
+        if n == 0:
+            return self.V_0 / 2
+        a, b, L = self.a, self.b, self.L
+        coeficiente = (
+            -self.V_0 * L**2
+            / (np.pi**2 * a * b * n**2)
+            * np.sin(np.pi * b * n / L)**2
+        )
+        if atenuado:
+            coeficiente *= self.alpha_n_atenuacao(n)
+        return coeficiente
+
+    def bn(self, n: int, atenuado: bool = True):
+        if n == 0:
+            return 0.0
+        a, b, L, V0 = self.a, self.b, self.L, self.V_0
+        coeficiente = (
+            V0 * L**2
+            / (2 * np.pi**2 * a * b * n**2)
+            * np.sin(2 * np.pi * b * n / L)
+        )
+        if atenuado:
+            coeficiente *= self.alpha_n_atenuacao(n)
+        return coeficiente
+
+    def V_fourier_calc(
+        self,
+        x: float,
+        parada: str = "tol_erro",
+        N_stop: int = 5,
+        tol_erro: float = 0.1,
+        atenuado: bool = True,
+        alpha_rampa: float = 0.0,
+    ):
+        """Avalia a série até ``N_stop`` ou até o próximo harmônico ser pequeno."""
+        if parada not in {"tol_erro", "N_stop"}:
+            raise ValueError(
+                "'parada' deve ser 'tol_erro' ou 'N_stop'. "
+                f"Recebido: {parada!r}."
+            )
+        if not isinstance(N_stop, (int, np.integer)) or N_stop < 0:
+            raise ValueError("'N_stop' deve ser um inteiro não negativo.")
+        if tol_erro <= 0:
+            raise ValueError("'tol_erro' deve ser positivo.")
+
+        if parada == "N_stop":
+            ultimo_n = N_stop
+        else:
+            ultimo_n = 0
+            n = 1
+            while max(abs(self.an(n, atenuado=atenuado)), abs(self.bn(n, atenuado=atenuado))) > tol_erro:
+                ultimo_n = n
+                n += 1
+
+        x_array = np.asarray(x)
+        harmonicos = np.arange(1, ultimo_n + 1)
+        if ultimo_n == 0:
+            valor = np.full_like(x_array, self.an(0), dtype=float)
+            valor = valor + alpha_rampa * x_array
+            return valor.item() if x_array.ndim == 0 else valor
+
+        a_n = np.array([self.an(int(n), atenuado=atenuado) for n in harmonicos])
+        b_n = np.array([self.bn(int(n), atenuado=atenuado) for n in harmonicos])
+        forma_n = (ultimo_n,) + (1,) * x_array.ndim
+        fase = 2 * np.pi * harmonicos.reshape(forma_n) * x_array / self.L
+        termos = a_n.reshape(forma_n) * np.cos(fase) + b_n.reshape(forma_n) * np.sin(fase)
+        return self.an(0) + np.sum(termos, axis=0) + alpha_rampa * x_array
+
+    def forca_fourier_calc(
+        self,
+        x: float,
+        parada: str = "tol_erro",
+        N_stop: int = 5,
+        tol_erro: float = 0.1,
+        atenuado: bool = True,
+        alpha_rampa: float = 0.0,
+    ):
+        """Avalia ``-dV/dx`` pela derivada da série de Fourier truncada."""
+        if parada not in {"tol_erro", "N_stop"}:
+            raise ValueError(
+                "'parada' deve ser 'tol_erro' ou 'N_stop'. "
+                f"Recebido: {parada!r}."
+            )
+        if not isinstance(N_stop, (int, np.integer)) or N_stop < 0:
+            raise ValueError("'N_stop' deve ser um inteiro não negativo.")
+        if tol_erro <= 0:
+            raise ValueError("'tol_erro' deve ser positivo.")
+
+        def coeficientes_forca(n):
+            fator = 2 * np.pi * n / self.L
+            return (
+                fator * self.an(n, atenuado=atenuado),
+                fator * self.bn(n, atenuado=atenuado),
+            )
+
+        if parada == "N_stop":
+            ultimo_n = N_stop
+        else:
+            ultimo_n = 0
+            n = 1
+            while max(abs(c) for c in coeficientes_forca(n)) > tol_erro:
+                ultimo_n = n
+                n += 1
+
+        x_array = np.asarray(x)
+        if ultimo_n == 0:
+            valor = np.zeros_like(x_array, dtype=float) - alpha_rampa
+            return valor.item() if x_array.ndim == 0 else valor
+
+        harmonicos = np.arange(1, ultimo_n + 1)
+        coef_sin = np.array([coeficientes_forca(int(n))[0] for n in harmonicos])
+        coef_cos = np.array([coeficientes_forca(int(n))[1] for n in harmonicos])
+        forma_n = (ultimo_n,) + (1,) * x_array.ndim
+        fase = 2 * np.pi * harmonicos.reshape(forma_n) * x_array / self.L
+        termos = coef_sin.reshape(forma_n) * np.sin(fase) - coef_cos.reshape(forma_n) * np.cos(fase)
+        return np.sum(termos, axis=0) - alpha_rampa
+
+    forca_fourrier_calc = forca_fourier_calc
+
+    def preparar_forca(
+        self,
+        parada: str = "N_stop",
+        N_stop: int = 5,
+        tol_erro: float = 0.1,
+        atenuado: bool = True,
+    ):
+        if parada not in {"tol_erro", "N_stop"}:
+            raise ValueError(
+                "'parada' deve ser 'tol_erro' ou 'N_stop'. "
+                f"Recebido: {parada!r}."
+            )
+        if not isinstance(N_stop, (int, np.integer)) or N_stop < 0:
+            raise ValueError("'N_stop' deve ser um inteiro não negativo.")
+        if tol_erro <= 0:
+            raise ValueError("'tol_erro' deve ser positivo.")
+
+        def coeficientes_forca(n):
+            fator = 2 * np.pi * n / self.L
+            return (
+                fator * self.an(n, atenuado=atenuado),
+                fator * self.bn(n, atenuado=atenuado),
+            )
+
+        if parada == "N_stop":
+            ultimo_n = N_stop
+        else:
+            ultimo_n = 0
+            n = 1
+            while max(abs(c) for c in coeficientes_forca(n)) > tol_erro:
+                ultimo_n = n
+                n += 1
+        harmonicos = np.arange(1, ultimo_n + 1)
+        forca_an = np.array([coeficientes_forca(int(n))[0] for n in harmonicos])
+        forca_bn = np.array([coeficientes_forca(int(n))[1] for n in harmonicos])
+        return harmonicos, forca_an, forca_bn
+
+    def forca_funcao(self, x, harmonicos, forca_an, forca_bn, alpha_rampa: float = 0.0):
+        """Avalia a força de Fourier e soma ``-alpha_rampa``."""
+        x_array = np.asarray(x)
+
+        ultimo_n = len(harmonicos)
+        if ultimo_n == 0:
+            valor = np.zeros_like(x_array, dtype=float) - alpha_rampa
+            return valor.item() if x_array.ndim == 0 else valor
+
+        forma_n = (ultimo_n,) + (1,) * x_array.ndim
+        fase = 2 * np.pi * harmonicos.reshape(forma_n) * x_array / self.L
+        termos = forca_an.reshape(forma_n) * np.sin(fase) - forca_bn.reshape(forma_n) * np.cos(fase)
+        return np.sum(termos, axis=0) - alpha_rampa
+
+
+Fourie_atenuacao_da_serra = SerraFourierAtenuada
+
+
+def funcao_resposta(t, tau_resposta):
+    """Começa desligada e alterna ligada/desligada por intervalos iguais."""
+    fase = np.mod(t, 2 * tau_resposta)
+    if isinstance(fase, np.ndarray):
+        return (fase >= tau_resposta).astype(float)
+    return float(fase >= tau_resposta)
+\end{verbatim}
+}
+
+\subsubsection*{\texttt{motores\_brownianos/otimizacao.py} --- Algoritmo de otimização}
+
+{\small
+\begin{verbatim}
+"""Rotinas compartilhadas para varredura e otimização estocástica."""
+
+from functools import partial
+
+import numpy as np
+from scipy.integrate import trapezoid
+
+from .analise import ajustar_reta
+from .potencial_e_forca import SerraFourierAtenuada, alpha_gaussiana
+
+
+def calcular_velocidade_drift(tempos, medias, fracao_transiente=0.5, L=None, g=None):
+    tempos, medias = np.asarray(tempos, dtype=float), np.asarray(medias, dtype=float)
+    if tempos.ndim != 1 or medias.shape != tempos.shape or len(tempos) < 2:
+        raise ValueError("tempos e medias devem ser vetores de mesmo tamanho")
+    inicio = int(fracao_transiente * len(tempos))
+    if inicio >= len(tempos) - 1:
+        raise ValueError("a fração transiente deve deixar pontos para o ajuste")
+    velocidade, _ = ajustar_reta(tempos[inicio:], medias[inicio:])
+    if (L is None) != (g is None):
+        raise ValueError("L e g devem ser fornecidos juntos")
+    return velocidade if L is None else (L / g**2) * velocidade
+
+
+def velocidade_fokker_planck(tempos, espaco, densidades, fracao_transiente=0.5,
+                             L=None, g=None, normalizar=True):
+    tempos, espaco = np.asarray(tempos, dtype=float), np.asarray(espaco, dtype=float)
+    densidades = np.asarray(densidades, dtype=float)
+    if densidades.ndim != 2 or densidades.shape[1] != espaco.size:
+        raise ValueError("densidades deve ter shape (n_tempos, n_pontos_espaciais)")
+    massas = trapezoid(densidades, espaco, axis=1)
+    if np.any(massas <= 0):
+        raise ValueError("a densidade deve ter massa positiva")
+    if normalizar:
+        densidades = densidades / massas[:, None]
+    medias = trapezoid(densidades * espaco[None, :], espaco, axis=1)
+    return calcular_velocidade_drift(tempos, medias, fracao_transiente, L, g)
+
+
+def velocidade_para_tau_lote(tau, *, L, a, V0, sigma, g, dt, tempo_total,
+                             n_particulas, sementes, n_modos=15,
+                             fracao_transiente=0.5, progresso_a_cada=None,
+                             retornar_variancia=False,
+                             retornar_velocidades_particulas=False):
+    """Retorna velocidades por semente ou por partícula, além da variância."""
+    sementes = tuple(sementes)
+    if not sementes:
+        raise ValueError("informe ao menos uma semente")
+    if tau <= 0 or dt <= 0 or tempo_total <= 0 or n_particulas <= 0:
+        raise ValueError("tau, dt, tempo_total e n_particulas devem ser positivos")
+    serra = SerraFourierAtenuada(
+        partial(alpha_gaussiana, sigma=sigma, L=L), a=a, L=L, V_0=V0
+    )
+    harmonicos, coef_sin, coef_cos = serra.preparar_forca(
+        parada="N_stop", N_stop=n_modos, atenuado=True
+    )
+    grade_x = np.linspace(0.0, L, 4097)
+    grade_F = serra.forca_funcao(grade_x, harmonicos, coef_sin, coef_cos)
+    rngs = [np.random.default_rng(seed) for seed in sementes]
+    n_passos = int(round(tempo_total / dt))
+    if n_passos < 2:
+        raise ValueError("a simulação precisa ter ao menos dois passos")
+    x = np.zeros((len(sementes), n_particulas), dtype=float)
+    medias = np.empty((n_passos, len(sementes)), dtype=float)
+    variancias = np.empty(n_passos, dtype=float) if retornar_variancia else None
+    tempos = (np.arange(n_passos) + 1) * dt
+    inicio = int(fracao_transiente * n_passos)
+    tempos_ajuste = tempos[inicio:]
+    tempos_ajuste_centrados = tempos_ajuste - np.mean(tempos_ajuste)
+    denominador_ajuste = np.sum(tempos_ajuste_centrados**2)
+    soma_posicao_tempo = np.zeros_like(x)
+    for i in range(n_passos):
+        resposta = float(np.mod(i * dt, 2 * tau) >= tau)
+        F = np.interp(np.mod(x, L), grade_x, grade_F)
+        ruido = np.stack([rng.normal(size=n_particulas) for rng in rngs])
+        x += resposta * F * dt + g * np.sqrt(dt) * ruido
+        medias[i] = np.mean(x, axis=1)
+        if i >= inicio:
+            soma_posicao_tempo += x * tempos_ajuste_centrados[i - inicio]
+        if retornar_variancia:
+            variancias[i] = np.var(x)
+        if progresso_a_cada and (i + 1) % progresso_a_cada == 0:
+            print(f"Langevin em lote: passo {i + 1}/{n_passos}", end="\r", flush=True)
+    if progresso_a_cada:
+        print(f"Langevin em lote: passo {n_passos}/{n_passos}")
+    if inicio >= n_passos - 1:
+        raise ValueError("fração transiente deixa poucos pontos para o ajuste")
+    t, y = tempos[inicio:], medias[inicio:]
+    tc = t - np.mean(t)
+    yc = y - np.mean(y, axis=0, keepdims=True)
+    incl_s = np.sum(tc[:, None] * yc, axis=0) / np.sum(tc**2)
+    velocidades = (L / g**2) * incl_s
+    if retornar_velocidades_particulas:
+        if retornar_variancia:
+            raise ValueError(
+                "retornar_variancia e retornar_velocidades_particulas "
+                "não podem ser usados juntos"
+            )
+        velocidades_particulas = (
+            soma_posicao_tempo / denominador_ajuste * (L / g**2)
+        )
+        return velocidades_particulas.ravel()
+    if retornar_variancia:
+        return velocidades, tempos * g**2 / L**2, variancias / L**2
+    return velocidades
+
+
+def otimizar_motor(limites, inicial, *, L, g, dt_estrela, tempo_total_estrela,
+                   n_particulas, sementes, max_iteracoes, max_sem_melhora,
+                   max_aceitacoes_inconclusivas, fracao_transiente=0.5,
+                   fracao_passo=0.1, fracao_passo_minima=1e-3,
+                   n_bootstrap=2000, rng=None, progresso_a_cada=None):
+    """Busca máximo de v_B* em caixa na ordem (tau*, a*, V0*, sigma*)."""
+    limites, atual = np.asarray(limites, float), np.asarray(inicial, float)
+    sementes = tuple(sementes)
+    if limites.shape != (4, 2) or atual.shape != (4,):
+        raise ValueError("limites deve ter shape (4, 2), inicial shape (4,)")
+    if (np.any(limites[:, 0] >= limites[:, 1]) or np.any(atual < limites[:, 0])
+            or np.any(atual > limites[:, 1])):
+        raise ValueError("limites inválidos ou inicial fora do hipercubo")
+    if L <= 0 or g <= 0 or dt_estrela <= 0 or tempo_total_estrela <= 0:
+        raise ValueError("L, g, dt_estrela e tempo_total_estrela devem ser positivos")
+    if not sementes or max_iteracoes < 1 or max_sem_melhora < 1 or max_aceitacoes_inconclusivas < 0:
+        raise ValueError("seeds e limites de tentativas/iterações inválidos")
+    if np.any(limites[:, 0] <= 0) or n_bootstrap < 2:
+        raise ValueError("parâmetros positivos e n_bootstrap >= 2 são necessários")
+    rng = np.random.default_rng() if rng is None else rng
+
+    def boot_medias(xs):
+        idx = rng.integers(0, len(xs), size=(n_bootstrap, len(xs)))
+        return np.mean(np.asarray(xs)[idx], axis=1)
+
+    def resumo(xs):
+        bs = boot_medias(xs)
+        return {"incerteza_bootstrap": float(np.std(bs, ddof=1)),
+                "variancia_bootstrap": float(np.var(bs, ddof=1)),
+                "intervalo_bootstrap": np.percentile(bs, [2.5, 97.5])}
+
+    def transformar(p):
+        return np.array([p[0], p[1], np.log(p[2]), np.log(p[3])])
+
+    def inverter(q):
+        return np.array([q[0], q[1], np.exp(q[2]), np.exp(q[3])])
+
+    qlim = np.column_stack((transformar(limites[:, 0]), transformar(limites[:, 1])))
+    q = transformar(atual)
+    largura = qlim[:, 1] - qlim[:, 0]
+
+    def simular(p):
+        tau_star, a_star, V0_star, sigma_star = p
+        tau = tau_star * L**2 / g**2
+        return velocidade_para_tau_lote(
+            tau, L=L, a=a_star * L, V0=V0_star * g**2, sigma=sigma_star * L,
+            g=g, dt=dt_estrela * tau,
+            tempo_total=tempo_total_estrela * L**2 / g**2,
+            n_particulas=n_particulas, sementes=sementes, n_modos=15,
+            fracao_transiente=fracao_transiente,
+            progresso_a_cada=progresso_a_cada,
+            retornar_velocidades_particulas=True)
+
+    if fracao_passo <= 0 or fracao_passo_minima <= 0:
+        raise ValueError("frações de passo devem ser positivas")
+    amostras = simular(atual)
+    melhor, amostras_melhor = atual.copy(), amostras.copy()
+    desvio_particulas = lambda xs: float(np.std(xs, ddof=1))
+    resumo_atual = resumo(amostras)
+    historico = [{"configuracao": atual.copy(), "velocidade_media": float(np.mean(amostras)),
+                  "incerteza": resumo_atual["incerteza_bootstrap"], **resumo_atual,
+                  "desvio_particulas": desvio_particulas(amostras), "tipo": "inicial"}]
+    sem_melhora = inconclusivas = 0
+    for _ in range(max_iteracoes):
+        direcao = rng.normal(size=4)
+        direcao /= np.linalg.norm(direcao)
+        proposta_q = q + direcao * fracao_passo * largura
+        for j, (lo, hi) in enumerate(qlim):
+            while proposta_q[j] < lo or proposta_q[j] > hi:
+                proposta_q[j] = 2 * lo - proposta_q[j] if proposta_q[j] < lo else 2 * hi - proposta_q[j]
+        proposta = inverter(proposta_q)
+        novas = simular(proposta)
+        delta_amostras = novas - amostras
+        delta = float(np.mean(delta_amostras))
+        bs_delta = boot_medias(delta_amostras)
+        intervalo_delta = np.percentile(bs_delta, [2.5, 97.5])
+        convincente = intervalo_delta[0] > 0
+        inconclusiva_positiva = delta > 0 and not convincente
+        aceita = convincente or (inconclusiva_positiva and inconclusivas < max_aceitacoes_inconclusivas)
+        if aceita:
+            atual, q, amostras = proposta, proposta_q, novas
+            sem_melhora = 0
+            inconclusivas = inconclusivas + 1 if inconclusiva_positiva else 0
+            if np.mean(amostras) > np.mean(amostras_melhor):
+                melhor, amostras_melhor = atual.copy(), amostras.copy()
+            resumo_atual = resumo(amostras)
+            historico.append({"configuracao": atual.copy(), "velocidade_media": float(np.mean(amostras)),
+                              "incerteza": resumo_atual["incerteza_bootstrap"], **resumo_atual,
+                              "intervalo_delta_bootstrap": intervalo_delta,
+                              "incerteza_delta_bootstrap": float(np.std(bs_delta, ddof=1)),
+                              "desvio_particulas": desvio_particulas(amostras),
+                              "tipo": "melhora" if convincente else "inconclusiva"})
+        else:
+            sem_melhora += 1
+        if sem_melhora >= max_sem_melhora:
+            fracao_passo *= 0.5
+            sem_melhora = 0
+            if fracao_passo < fracao_passo_minima:
+                break
+    resumo_melhor = resumo(amostras_melhor)
+    return {"melhor_configuracao": melhor, "velocidade_media": float(np.mean(amostras_melhor)),
+            "incerteza": resumo_melhor["incerteza_bootstrap"], **resumo_melhor,
+            "desvio_particulas": desvio_particulas(amostras_melhor),
+            "historico": historico}
+\end{verbatim}
+}
+
+\end{document}
