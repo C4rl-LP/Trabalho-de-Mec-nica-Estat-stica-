@@ -1,4 +1,4 @@
-"""Solvers for the project's Langevin dynamics."""
+"""Solvers para a dinâmica de Langevin."""
 
 from pathlib import Path
 
@@ -6,12 +6,7 @@ import numpy as np
 
 
 class langevin:
-    """Euler–Maruyama solver for an overdamped Langevin equation.
-
-    ``vderivada`` is the derivative of the potential, ``dV/dx``. The position
-    update is ``x <- x - dV/dx * f(t) * dt + g * dW`` with
-    ``dW ~ Normal(0, dt)``. ``funcao_resposta`` receives the integer step.
-    """
+    """Integrador de Euler--Maruyama para a equação de Langevin superamortecida."""
 
     def __init__(
         self,
@@ -45,12 +40,7 @@ class langevin:
     def resolver_ate_n_estatisticas(
         self, N: int, x0: float, passos_salvos=None, progresso_a_cada=None
     ):
-        """Return post-step statistics and, optionally, particle snapshots.
-
-        ``x0`` may be a scalar or one initial position per particle. When
-        ``passos_salvos`` is supplied, it contains zero-based step indices and
-        the return value also includes ``(indices, snapshots)``.
-        """
+        """Retorna estatísticas por passo e, opcionalmente, posições salvas."""
         x_atual = np.broadcast_to(np.asarray(x0, dtype=float), (self.N_pontos,)).copy()
         if passos_salvos is not None:
             passos_salvos = np.asarray(passos_salvos, dtype=int)
@@ -94,7 +84,7 @@ class langevin:
         range_hist: tuple = None,
         nome_arquivo: str = "resultados/dados/dados.h5",
     ):
-        """Save sampled ensemble histograms to an HDF5 file."""
+        """Salva histogramas do conjunto de partículas em arquivo HDF5."""
         import h5py
 
         x_atual = np.full(self.N_pontos, x0, dtype=float)

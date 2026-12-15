@@ -1,9 +1,4 @@
-"""Solver 1D conservativo para a equação de Fokker--Planck.
-
-Usa volumes finitos nas interfaces, fluxo nulo nas bordas e Crank--Nicolson
-para cada intervalo em que a força é fixa. A malha ``espaco`` contém os
-centros das células; por isso a densidade é normalizada com ``dx * sum(p)``.
-"""
+"""Solver 1D conservativo para a equação de Fokker--Planck."""
 
 import numpy as np
 from scipy.sparse import diags, eye
@@ -11,11 +6,7 @@ from scipy.sparse.linalg import factorized
 
 
 class FokkerPlanck1D:
-    """Propagador de densidades para ``dp/dt = -d(F p)/dx + D d²p/dx²``.
-
-    ``F(x, t)`` deve retornar a velocidade de deriva (força dividida por
-    ``gamma``). Com ``gamma=1``, como no projeto, é a força ``-dV/dx``.
-    """
+    """Propagador de densidades para ``dp/dt = -d(F p)/dx + D d²p/dx²``."""
 
     def __init__(self, g: float, F):
         if not np.isfinite(g) or g <= 0:
@@ -66,9 +57,7 @@ class FokkerPlanck1D:
         n = Ff.size - 1
         if n < 3 or dx <= 0 or not np.all(np.isfinite(Ff)):
             raise ValueError("forças nas interfaces ou dx inválidos")
-        # Fluxo Scharfetter--Gummel (ajuste exponencial). Reduz-se à deriva
-        # centrada para |F dx / D| pequeno, mas mantém coeficientes monotônicos
-        # quando a força local é grande em relação à difusão na célula.
+        # Fluxo de Scharfetter--Gummel (mantido para referência).
         peclet = Ff * dx / self.D
 
 
@@ -127,13 +116,7 @@ class FokkerPlanck1D:
         indices_distribuicao=None,
         progresso_a_cada=None,
     ):
-        """Evolui a densidade em passos ``dt`` e retorna histórico e momentos.
-
-        Quando ``tau_resposta`` é informado, cada passo é subdividido para
-        terminar exatamente nos instantes de chaveamento ``k*tau``. Para
-        preservar compatibilidade com a chamada antiga do notebook, a função
-        de força pode também chavear-se por conta própria.
-        """
+        """Evolui a densidade em passos ``dt`` e retorna histórico e momentos."""
         x, dx = self.validar_malha(espaco)
         p = np.asarray(p0, dtype=float).copy()
         if p.shape != x.shape or N_max < 1 or dt <= 0:
@@ -180,8 +163,6 @@ class FokkerPlanck1D:
                 if tau_resposta <= 0:
                     raise ValueError("tau_resposta deve ser positivo")
                 tolerancia = 1e-12 * max(1.0, abs(t0), abs(t1), tau_resposta)
-                # Evita subpassos nulos/negativos quando t0 está numericamente
-                # um pouco depois de um múltiplo de tau_resposta.
                 k0 = int(np.floor(t0 / tau_resposta + 1e-12)) + 1
                 while k0 * tau_resposta < t1 - tolerancia:
                     instante = k0 * tau_resposta
@@ -192,8 +173,7 @@ class FokkerPlanck1D:
             for ta, tb in zip(limites[:-1], limites[1:]):
                 tm = 0.5 * (ta + tb)
                 Ff = self.F(faces, tm)
-                # Reutiliza a fatoração quando a força permanece igual
-                # (por exemplo, ao longo de uma meia fase da onda quadrada).
+                # Reutiliza a fatoração quando a força permanece constante.
                 chave = (tb - ta, Ff.tobytes())
                 avancar = cache.get(chave)
                 if avancar is None:
@@ -224,5 +204,5 @@ class FokkerPlanck1D:
         return historico, medias, variancias
 
 
-# Mantém o nome usado no notebook antigo enquanto o código migra para a API nova.
+# Alias de compatibilidade.
 flock_plank_crank = FokkerPlanck1D

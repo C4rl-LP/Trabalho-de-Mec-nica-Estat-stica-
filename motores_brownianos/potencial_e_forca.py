@@ -11,10 +11,10 @@ def alpha_gaussiana(n: int, sigma: float, L: float):
 
 class SerraFourierAtenuada:
     def __init__(self, alpha: callable, a: float, L: float, V_0):
-        self.alpha = alpha # funcao de atenuacao
-        self.a = a # tamanho da rampa em que ela é descrescente 
-        self.b = L - a # tamanho da rampa em que ela é crescente 
-        self.L = L # périodo do potencial 
+        self.alpha = alpha
+        self.a = a
+        self.b = L - a
+        self.L = L
         self.V_0 = V_0
 
 
@@ -39,7 +39,7 @@ class SerraFourierAtenuada:
         x_mod = np.mod(x, self.L)
         return np.where(x_mod < self.b, -self.V_0 / self.b, self.V_0 / self.a) - alpha_rampa
 
-    # Alias mantido para consumidores antigos.
+    # Alias de compatibilidade.
     forca_orginial = forca_original
 
 
@@ -84,12 +84,7 @@ class SerraFourierAtenuada:
         atenuado: bool = True,
         alpha_rampa: float = 0.0,
     ):
-        """Avalia a série até ``N_stop`` ou até o próximo harmônico ser pequeno.
-
-        Em ``tol_erro``, ``tol_erro`` é um limiar para o módulo de cada
-        coeficiente atenuado do próximo harmônico; não é uma estimativa rigorosa
-        do erro total da série.
-        """
+        """Avalia a série até ``N_stop`` ou até o próximo harmônico ser pequeno."""
         if parada not in {"tol_erro", "N_stop"}:
             raise ValueError(
                 "'parada' deve ser 'tol_erro' ou 'N_stop'. "
@@ -100,7 +95,6 @@ class SerraFourierAtenuada:
         if tol_erro <= 0:
             raise ValueError("'tol_erro' deve ser positivo.")
 
-        # A busca do índice de corte é sequencial; a soma sobre x e n é NumPy.
         if parada == "N_stop":
             ultimo_n = N_stop
         else:
@@ -133,11 +127,7 @@ class SerraFourierAtenuada:
         atenuado: bool = True,
         alpha_rampa: float = 0.0,
     ):
-        """Avalia ``-dV/dx`` pela derivada da série de Fourier truncada.
-
-        No modo ``tol_erro``, o limiar se aplica aos coeficientes de força
-        ``(2*pi*n/L)*an`` e ``(2*pi*n/L)*bn`` do próximo harmônico.
-        """
+        """Avalia ``-dV/dx`` pela derivada da série de Fourier truncada."""
         if parada not in {"tol_erro", "N_stop"}:
             raise ValueError(
                 "'parada' deve ser 'tol_erro' ou 'N_stop'. "
@@ -177,7 +167,7 @@ class SerraFourierAtenuada:
         termos = coef_sin.reshape(forma_n) * np.sin(fase) - coef_cos.reshape(forma_n) * np.cos(fase)
         return np.sum(termos, axis=0) - alpha_rampa
 
-    # Alias mantido para consumidores antigos.
+    # Alias de compatibilidade.
     forca_fourrier_calc = forca_fourier_calc
 
     def preparar_forca(self, parada: str = "N_stop",
@@ -215,10 +205,7 @@ class SerraFourierAtenuada:
         forca_bn = np.array([coeficientes_forca(int(n))[1] for n in harmonicos])
         return harmonicos, forca_an, forca_bn
     def forca_funcao(self, x, harmonicos, forca_an, forca_bn, alpha_rampa: float = 0.0):
-        """Avalia a força de Fourier e soma ``-alpha_rampa``.
-
-        Corresponde ao potencial total ``V(x) + alpha_rampa*x``.
-        """
+        """Avalia a força de Fourier e soma ``-alpha_rampa``."""
         x_array = np.asarray(x)
 
         ultimo_n = len(harmonicos)
@@ -226,13 +213,13 @@ class SerraFourierAtenuada:
             valor = np.zeros_like(x_array, dtype=float) - alpha_rampa
             return valor.item() if x_array.ndim == 0 else valor
 
-        forma_n = (ultimo_n,) + (1,) * x_array.ndim # Forma de (numero de hamonico, x_arrat.ndim) no caso que x tem shape (1000, )
-        fase = 2 * np.pi * harmonicos.reshape(forma_n) * x_array / self.L # Forma matriz (n_harmonico, n_pontos) 
+        forma_n = (ultimo_n,) + (1,) * x_array.ndim
+        fase = 2 * np.pi * harmonicos.reshape(forma_n) * x_array / self.L
         termos = forca_an.reshape(forma_n) * np.sin(fase) - forca_bn.reshape(forma_n) * np.cos(fase)
         return np.sum(termos, axis=0) - alpha_rampa
 
 
-# Nome histórico preservado como alias de compatibilidade.
+# Alias de compatibilidade.
 Fourie_atenuacao_da_serra = SerraFourierAtenuada
 
 

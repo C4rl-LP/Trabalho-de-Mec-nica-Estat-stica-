@@ -42,13 +42,7 @@ def velocidade_para_tau_lote(tau, *, L, a, V0, sigma, g, dt, tempo_total,
                              fracao_transiente=0.5, progresso_a_cada=None,
                              retornar_variancia=False,
                              retornar_velocidades_particulas=False):
-    """Retorna velocidades por semente ou por partícula, além da variância.
-
-    Com ``retornar_variancia=True``, o retorno é ``(velocidades, tempos*,
-    variancia*)``, onde a variância agrega as partículas de todas as sementes.
-    Com ``retornar_velocidades_particulas=True``, retorna uma velocidade por
-    trajetória, na ordem semente-partícula, calculada na janela tardia.
-    """
+    """Retorna velocidades por semente ou partícula e, opcionalmente, a variância."""
     sementes = tuple(sementes)
     if not sementes:
         raise ValueError("informe ao menos uma semente")
