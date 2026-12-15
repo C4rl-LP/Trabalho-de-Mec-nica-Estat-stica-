@@ -85,5 +85,5 @@ $\sigma=\sigma^*L$. O domínio físico deste modelo requer $0<a^*<1$.
 O solver de Langevin recebe $dV/dx$; as rotinas de potencial retornam a força
 $F=-dV/dx$, portanto a conversão de sinal precisa ser mantida.
 
-Veja [docs/CURRENT_STATE.md](docs/CURRENT_STATE.md) para o estado verificado e
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) para o mapa dos módulos.
+
+
